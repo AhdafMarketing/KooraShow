@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0617">
+<title>صانع ستوري كورة شو</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<style>
+@font-face{font-family:Saudi;src:url(assets/saudi_regular.woff2) format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:Saudi;src:url(assets/saudi_medium.woff2) format('woff2');font-weight:500;font-display:block}
+@font-face{font-family:Saudi;src:url(assets/saudi_bold.woff2) format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:KSNum;src:url(assets/inter_700.woff2) format('woff2');font-weight:700;font-display:block}
+:root{
+  --bg:#0d0617;--panel:#150a24;--card:#1b0f2e;--card2:#231439;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --p:#6A2C8E;--p2:#8d43c0;--lilac:#cfaef3;--blue:#1A5F8B;--b2:#2f86bd;--text:#f4effb;--mute:#a698bb;--ok:#58d39a;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Saudi,"Segoe UI",Tahoma,sans-serif;font-size:16px;line-height:1.6;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(70% 40% at 85% -10%,rgba(106,44,142,.35),transparent 70%),radial-gradient(60% 40% at 0% 0%,rgba(26,95,139,.25),transparent 70%)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(13,6,23,.7);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+header img{height:34px}
+header h1{font-size:19px;font-weight:700;margin:0;letter-spacing:0}
+header .sub{color:var(--mute);font-size:14px;margin-inline-start:auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,430px);gap:28px;max-width:1180px;margin:0 auto;padding:22px 20px 120px}
+#controls{display:flex;flex-direction:column;gap:16px;min-width:0}
+#previewCol{position:sticky;top:84px;align-self:start}
+.prevBox{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+#cv{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:14px;background:#0d0617;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.actions{display:flex;gap:10px}
+.btn{appearance:none;border:1px solid var(--line2);background:var(--card2);border-radius:14px;padding:11px 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{flex:1;border:0;background:linear-gradient(135deg,var(--p2),var(--p) 55%,var(--blue));box-shadow:0 10px 24px rgba(106,44,142,.35)}
+.btn.ghost{background:transparent}
+.btn.small{min-height:38px;padding:7px 12px;font-size:14px;border-radius:11px}
+.btn svg{width:20px;height:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h2{font-size:17px;margin:0 0 14px;font-weight:700;display:flex;align-items:center;gap:10px}
+.card h2 .n{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:linear-gradient(150deg,var(--p2),#5a2380)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--card);padding:6px;border-radius:16px;border:1px solid var(--line)}
+.tabs button{appearance:none;border:0;background:transparent;border-radius:12px;padding:10px 6px;font-weight:700;cursor:pointer;color:var(--mute);min-height:46px}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--p2),var(--p));color:#fff;box-shadow:0 6px 16px rgba(106,44,142,.35)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:14px;color:var(--mute);font-weight:500}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;min-height:46px;outline:none}
+textarea{resize:vertical;min-height:90px;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(141,67,192,.25)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a698bb' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;background-size:18px;padding-left:38px}
+input[type=date],input[type=time]{color-scheme:dark}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.team{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.team .head{display:flex;align-items:center;gap:10px}
+.team .crest{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.team .crest img{max-width:44px;max-height:44px}
+.team .ttl{font-size:13px;color:var(--mute)}
+.upl{position:relative;overflow:hidden}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#fixtures{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:360px;overflow:auto;padding-inline-end:4px}
+#fixtures:empty{display:none}
+.fday{font-size:13px;color:var(--lilac);margin:8px 2px 2px;font-weight:700}
+.fx{appearance:none;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;cursor:pointer;text-align:center}
+.fx:hover{border-color:var(--p2)}
+.fx .t{display:flex;align-items:center;gap:8px;min-width:0;font-weight:500;font-size:14px}
+.fx .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx .t.a{flex-direction:row-reverse}
+.fx img{width:26px;height:26px;object-fit:contain;flex:none}
+.fx .k{font-family:KSNum,Saudi;font-size:14px;color:var(--lilac);direction:ltr;background:rgba(141,67,192,.18);border-radius:8px;padding:2px 8px}
+.chk{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;user-select:none;min-height:44px}
+.chk input{width:18px;height:18px;accent-color:var(--p2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pl .thumb{height:110px;border-radius:12px;background:repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/18px 18px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mute);font-size:13px;text-align:center;padding:6px}
+.pl .thumb img{max-height:100%;max-width:100%}
+.rng{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.rng input{flex:1;accent-color:var(--p2)}
+.spons{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.sp{position:relative;background:#241536;border:1px solid var(--line);border-radius:14px;height:74px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:10px}
+.sp img{max-width:100%;max-height:34px;opacity:.95}
+.sp.off{opacity:.35}
+.sp .x{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.5);font-size:13px;line-height:22px;cursor:pointer;display:none}
+.sp.custom .x{display:block}
+.sp .st{position:absolute;bottom:4px;right:8px;font-size:11px;color:var(--mute)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+.score input{text-align:center;font-family:KSNum,Saudi;font-size:22px}
+.score .dash{padding-bottom:10px;color:var(--mute);font-size:22px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#241536;border:1px solid var(--line2);padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:50;pointer-events:none;font-size:15px}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#mobileBar{display:none}
+.team .ttl{font-size:13px;color:var(--mute)}
+.tpick{appearance:none;width:100%;display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:8px 10px;cursor:pointer;min-height:60px;text-align:start}
+.tpick:hover{border-color:var(--p2)}
+.tpick .crest{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;flex:none}
+.tpick .crest img{max-width:38px;max-height:38px}
+.tpick .tp{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpick svg{width:18px;height:18px;color:var(--mute);flex:none}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(5,2,10,.66);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheetBox{width:min(560px,100%);max-height:min(720px,88vh);background:var(--panel);border:1px solid var(--line2);border-radius:20px;display:flex;flex-direction:column;gap:10px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sheetHead{display:flex;gap:10px}
+.sheetHead input{flex:1}
+.pkHint{font-size:13px;color:var(--mute);padding:0 4px}
+#pkList{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding-inline-end:4px;min-height:120px}
+.pk{appearance:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px;display:flex;align-items:center;gap:8px;cursor:pointer;text-align:start;min-height:52px}
+.pk:hover,.pk:focus-visible{border-color:var(--p2);outline:none}
+.pk img{width:32px;height:32px;object-fit:contain;flex:none}
+.pk span{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.pk b{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk small{color:var(--mute);font-size:11px;direction:ltr;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:520px){.sheet{align-items:flex-end;padding:0}.sheetBox{border-radius:20px 20px 0 0;max-height:86vh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}#pkList{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:14px 16px 110px;gap:16px}
+  #previewCol{position:relative;top:0;order:-1}
+  .prevBox{padding:10px}
+  #cv{max-height:62vh;width:auto;margin:0 auto}
+  .prevBox .actions{display:none}
+  #mobileBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(13,6,23,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  header .sub{display:none}
+}
+@media (max-width:520px){
+  .grid2{grid-template-columns:1fr}
+  .grid2.keep{grid-template-columns:1fr 1fr}
+  .card{padding:14px;border-radius:18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo_h_w.png" alt="كورة شو">
+  <h1>صانع الستوري</h1>
+  <span class="sub">املأ البيانات وتطلع الستوري جاهزة بمقاس سناب</span>
+</header>
+
+<div class="wrap">
+  <main id="controls">
+    <div class="tabs" role="tablist" id="modeTabs">
+      <button role="tab" data-mode="pre" aria-selected="true">قبل المباراة</button>
+      <button role="tab" data-mode="result" aria-selected="false">النتيجة</button>
+      <button role="tab" data-mode="news" aria-selected="false">خبر</button>
+    </div>
+
+    <!-- ===== match ===== -->
+    <section class="card m-only">
+      <h2><span class="n">1</span>البطولة والمباراة</h2>
+      <div class="grid2">
+        <div class="field">
+          <label for="country">الدولة أو القارة</label>
+          <select id="country"></select>
+        </div>
+        <div class="field">
+          <label for="league">البطولة</label>
+          <select id="league"></select>
+        </div>
+      </div>
+      <div class="grid2" id="customLeague" style="margin-top:12px">
+        <div class="field"><label for="leagueName">اسم البطولة في الستوري</label><input type="text" id="leagueName"></div>
+        <div class="field">
+          <label for="round">الجولة أو الدور</label>
+          <input type="text" id="round" list="roundList" placeholder="مثل الجولة الثانية عشرة">
+          <datalist id="roundList"></datalist>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="btn small upl">تغيير شعار البطولة<input type="file" id="leagueLogoFile" accept="image/*"></span>
+        <button class="btn small ghost" id="leagueLogoDel">بدون شعار</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn small" id="fetchFx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>جيب مباريات الأسبوعين الجايين</button>
+        <span class="hint" id="fxStatus" style="margin:0"></span>
+      </div>
+      <div id="fixtures"></div>
+    </section>
+
+    <section class="card m-only">
+      <h2><span class="n">2</span>الفريقين</h2>
+      <div class="grid2 keep">
+        <div class="team" data-side="home">
+          <div class="ttl">صاحب الأرض</div>
+          <button class="tpick" type="button"><span class="crest"><img alt=""></span><span class="tp">اختر الفريق</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+          <input type="text" class="tname" placeholder="الاسم في الستوري">
+          <span class="btn small upl">شعار من جهازك<input type="file" class="tlogo" accept="image/*"></span>
+        </div>
+        <div class="team" data-side="away">
+          <div class="ttl">الضيف</div>
+          <button class="tpick" type="button"><span class="crest"><img alt=""></span><span class="tp">اختر الفريق</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+          <input type="text" class="tname" placeholder="الاسم في الستوري">
+          <span class="btn small upl">شعار من جهازك<input type="file" class="tlogo" accept="image/*"></span>
+        </div>
+      </div>
+      <p class="hint">صاحب الأرض يطلع يمين الستوري. أي اسم تعدله تحفظه الأداة وتستخدمه المرة الجاية</p>
+    </section>
+
+    <section class="card r-only hidden">
+      <h2><span class="n">3</span>النتيجة</h2>
+      <div class="score">
+        <div class="field"><label for="sHome" id="sHomeL">صاحب الأرض</label><input type="number" id="sHome" min="0" max="99" inputmode="numeric" placeholder="0"></div>
+        <div class="dash">-</div>
+        <div class="field"><label for="sAway" id="sAwayL">الضيف</label><input type="number" id="sAway" min="0" max="99" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label for="resLabel">العبارة فوق النتيجة</label>
+        <input type="text" id="resLabel" value="نهاية المباراة" list="resList">
+        <datalist id="resList"><option value="نهاية المباراة"><option value="نهاية الشوط الأول"><option value="بركلات الترجيح"></datalist>
+      </div>
+    </section>
+
+    <section class="card m-only">
+      <h2><span class="n" id="detN">3</span>التفاصيل</h2>
+      <div class="grid2">
+        <div class="field"><label for="date">التاريخ</label><input type="date" id="date"></div>
+        <div class="field"><label for="time">وقت المباراة بتوقيت السعودية</label><input type="time" id="time"></div>
+        <div class="field"><label for="stadium">الملعب</label><input type="text" id="stadium" list="stadiumList" placeholder="اسم الملعب"><datalist id="stadiumList"></datalist></div>
+        <div class="field"><label for="comm">المعلق</label><input type="text" id="comm" list="commList" placeholder="اسم المعلق"><datalist id="commList"></datalist></div>
+        <div class="field"><label for="channel">الشبكة الناقلة</label><select id="channel"></select></div>
+        <div class="field" id="chanNumBox"><label for="chanNum">القناة</label><select id="chanNum"></select></div>
+        <div class="field hidden" id="chanNameBox"><label for="chanName">اسم القناة</label><input type="text" id="chanName" placeholder="اكتب اسم القناة"></div>
+      </div>
+      <div class="row" style="margin-top:10px" id="chanLogoRow">
+        <span class="btn small upl">شعار خاص لهالقناة<input type="file" id="chanFile" accept="image/*"></span>
+        <button class="btn small ghost hidden" id="chanLogoDel">رجّع الشعار الأصلي</button>
+      </div>
+      <div class="lbl" style="margin-top:14px">الخانات اللي تطلع في الستوري</div>
+      <div class="chips" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" data-chip="date" checked>التاريخ</label>
+        <label class="chk"><input type="checkbox" data-chip="stadium" checked>الملعب</label>
+        <label class="chk"><input type="checkbox" data-chip="time" checked>الوقت</label>
+        <label class="chk"><input type="checkbox" data-chip="comm" checked>المعلق والقناة</label>
+      </div>
+    </section>
+
+    <section class="card m-only">
+      <h2><span class="n" id="plN">4</span>صور اللاعبين <span class="hint" style="margin:0;font-weight:400">اختياري</span></h2>
+      <div class="grid2 keep">
+        <div class="pl" data-side="home">
+          <div class="lbl">لاعب صاحب الأرض</div>
+          <div class="thumb">ارفع صورة مفرغة PNG</div>
+          <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" class="pfile" accept="image/*"></span><button class="btn small ghost pdel" title="حذف">حذف</button></div>
+          <div class="rng">الحجم<input type="range" class="pscale" min="60" max="170" value="100"></div>
+          <div class="rng">فوق وتحت<input type="range" class="pdy" min="-250" max="250" value="0"></div>
+          <label class="chk"><input type="checkbox" class="pflip">اعكس الاتجاه</label>
+        </div>
+        <div class="pl" data-side="away">
+          <div class="lbl">لاعب الضيف</div>
+          <div class="thumb">ارفع صورة مفرغة PNG</div>
+          <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" class="pfile" accept="image/*"></span><button class="btn small ghost pdel" title="حذف">حذف</button></div>
+          <div class="rng">الحجم<input type="range" class="pscale" min="60" max="170" value="100"></div>
+          <div class="rng">فوق وتحت<input type="range" class="pdy" min="-250" max="250" value="0"></div>
+          <label class="chk"><input type="checkbox" class="pflip">اعكس الاتجاه</label>
+        </div>
+      </div>
+      <p class="hint">بدون صور تتكبر الشعارات وتتوسط الستوري تلقائيًا</p>
+    </section>
+
+    <!-- ===== news ===== -->
+    <section class="card n-only hidden">
+      <h2><span class="n">1</span>الخبر</h2>
+      <div class="field"><label for="nLabel">الوسم فوق الخبر</label>
+        <input type="text" id="nLabel" list="nLabelList" value="خبر عاجل"><datalist id="nLabelList"><option value="خبر عاجل"><option value="رسميًا"><option value="انتقالات"><option value="تصريح"><option value="إحصائية"></datalist></div>
+      <div class="field" style="margin-top:12px"><label for="nHead">العنوان</label><textarea id="nHead" placeholder="اكتب الخبر هنا"></textarea></div>
+      <div class="field" style="margin-top:12px"><label for="nSub">سطر إضافي تحت العنوان</label><input type="text" id="nSub" placeholder="اختياري"></div>
+      <div class="pl" style="margin-top:12px" id="newsPhoto">
+        <div class="lbl">صورة الخبر</div>
+        <div class="thumb">ارفع صورة لاعب أو لقطة من المباراة</div>
+        <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" id="nFile" accept="image/*"></span><button class="btn small ghost" id="nDel">حذف</button></div>
+        <div class="rng">الحجم<input type="range" id="nScale" min="100" max="220" value="100"></div>
+        <div class="rng">فوق وتحت<input type="range" id="nDy" min="-300" max="300" value="0"></div>
+        <div class="rng">يمين ويسار<input type="range" id="nDx" min="-300" max="300" value="0"></div>
+      </div>
+    </section>
+
+    <!-- ===== sponsors ===== -->
+    <section class="card">
+      <h2><span class="n" id="spN">5</span>الرعاة</h2>
+      <div class="spons" id="spons"></div>
+      <div class="row" style="margin-top:12px">
+        <span class="btn small upl">إضافة راعي<input type="file" id="spFile" accept="image/*"></span>
+        <span class="hint" style="margin:0">اضغط على الشعار عشان تخفيه أو ترجعه. الأفضل شعار أبيض بخلفية شفافة</span>
+      </div>
+    </section>
+  </main>
+
+  <aside id="previewCol">
+    <div class="prevBox">
+      <canvas id="cv" width="1080" height="1920" aria-label="معاينة الستوري"></canvas>
+      <div class="actions">
+        <button class="btn primary dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تحميل الستوري</button>
+        <button class="btn share hidden" title="مشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>مشاركة</button>
+      </div>
+      <div class="hint" style="margin:0;text-align:center">PNG بمقاس 1080 × 1920</div>
+    </div>
+  </aside>
+</div>
+
+<div id="mobileBar">
+  <button class="btn primary dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تحميل الستوري</button>
+  <button class="btn share hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>مشاركة</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<div id="picker" class="sheet hidden" role="dialog" aria-modal="true" aria-label="اختيار الفريق">
+  <div class="sheetBox">
+    <div class="sheetHead">
+      <input type="search" id="pkSearch" placeholder="ابحث بالعربي أو الإنجليزي" autocomplete="off">
+      <button class="btn small ghost" id="pkClose" type="button">إغلاق</button>
+    </div>
+    <div class="pkHint" id="pkHint"></div>
+    <div id="pkList"></div>
+    <button class="btn small" id="pkCustom" type="button">الفريق مو موجود؟ اكتب اسمه وارفع شعاره</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
