@@ -77,13 +77,13 @@ function venueAr(en) {
 /* ---------------- state ---------------- */
 const blankTeam = () => ({ id:null, name:'', logo:null, pl:{ img:null, scale:1, dy:0, flip:false } });
 const S = {
-  mode:'pre', league:null, leagueName:'', leagueLogo:null, round:'',
+  mode:'pre', theme:'dark', league:null, leagueName:'', leagueLogo:null, round:'',
   home:blankTeam(), away:blankTeam(),
   date:'', time:'', stadium:'', stadiumEn:'', comm:'',
   chan:{ prov:'bein', num:'1', name:'', img:null },
   chips:{ date:true, stadium:true, time:true, comm:true },
   score:{ h:'', a:'' }, resLabel:'نهاية المباراة',
-  news:{ label:'خبر عاجل', head:'', sub:'', img:null, scale:1, dy:0, dx:0 },
+  news:{ label:'خبر عاجل', head:'', sub:'', img:null, scale:1, dy:0, dx:0, headSize:76, subSize:40, headColor:'', subColor:'', showLogo:true, showName:false },
   spons:[]
 };
 const IMG = {};
@@ -94,12 +94,23 @@ const ICONS = {
   mic:`<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg>`
 };
 const DEF_SP = [
-  { key:'laverne', src:'assets/spw_laverne.png', h:60 },
-  { key:'yelo', src:'assets/spw_yelo.png', h:38 },
-  { key:'dominos', src:'assets/spw_dominos.png', h:60 },
-  { key:'baytoti', src:'assets/spw_baytoti.png', h:60 },
-  { key:'wafi', src:'assets/spw_wafi.png', h:44 }
+  { key:'laverne', src:'assets/spw_laverne.png', srcL:'assets/sp_laverne.png', h:60 },
+  { key:'yelo', src:'assets/spw_yelo.png', srcL:'assets/sp_yelo.png', h:38 },
+  { key:'dominos', src:'assets/spw_dominos.png', srcL:'assets/sp_dominos.png', h:60 },
+  { key:'baytoti', src:'assets/spw_baytoti.png', srcL:'assets/sp_baytoti.png', h:60 },
+  { key:'wafi', src:'assets/spw_wafi.png', srcL:'assets/sp_wafi.png', h:44 }
 ];
+const THEMES = {
+  dark:{ title:'#fff', tSh:[0, 6, 30, 'rgba(0,0,0,.45)'], round:'rgba(255,255,255,.88)', name:'#fff', nSh:[0, 4, 18, 'rgba(0,0,0,.5)'], nameGhost:'rgba(255,255,255,.25)', ghost:'rgba(255,255,255,.22)', crestSh:[0, 14, 26, 'rgba(0,0,0,.55)'],
+    chipFill:'rgba(255,255,255,.10)', chipLine:'rgba(255,255,255,.16)', chipSh:null, chipText:'#fff', score:'#fff', scoreSh:[0, 8, 30, 'rgba(0,0,0,.5)'], dash:'rgba(255,255,255,.55)',
+    head:'#ffffff', sub:'#cfaef3', accent:'#cfaef3', txtSh:[0, 6, 30, 'rgba(0,0,0,.5)'], shade:'13,6,23', pill:'rgba(255,255,255,.95)', div:null },
+  light:{ title:'#6c3489', tSh:null, round:'#3a3a3a', name:'#1d1d1f', nSh:null, nameGhost:'rgba(0,0,0,.18)', ghost:'rgba(0,0,0,.16)', crestSh:[0, 10, 22, 'rgba(0,0,0,.12)'],
+    chipFill:'#ffffff', chipLine:'rgba(0,0,0,.07)', chipSh:[0, 6, 18, 'rgba(40,20,60,.13)'], chipText:'#1d1d1f', score:'#1d1d1f', scoreSh:null, dash:'rgba(0,0,0,.35)',
+    head:'#1d1d1f', sub:'#6c3489', accent:'#6c3489', txtSh:null, shade:'255,255,255', pill:'#f1ebf7', div:'rgba(0,0,0,.16)' }
+};
+const T = () => THEMES[S.theme] || THEMES.dark;
+const themed = u => !u || S.theme !== 'light' ? u : u.replace('/500-dark/', '/500/').replace('default-dark.png', 'default.png').replace('assets/comp/fm', 'assets/comp/l_fm');
+const SW = ['#ffffff', '#1d1d1f', '#6c3489', '#cfaef3', '#2f86bd', '#d9a93a', '#e0393e', '#2e9e62'];
 const NUMS = (a, b, pre = '') => Array.from({ length:b - a + 1 }, (_, i) => pre + (a + i));
 const CH = [
   { key:'bein', ar:'beIN SPORTS', style:'bein', list:[...NUMS(1, 9), ...NUMS(1, 3, 'PREMIUM '), ...NUMS(1, 2, 'XTRA '), ...NUMS(1, 3, 'AFC '), ...NUMS(1, 6, 'MAX '), ...NUMS(1, 3, 'ENGLISH '), '4K'] },
@@ -135,7 +146,7 @@ function contain(im, cx, cy, maxW, maxH, sh) {
   if (!im) return; const s = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
   const w = im.naturalWidth * s, h = im.naturalHeight * s; ctx.save(); shadow(sh); ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore();
 }
-function ghostCrest(cx, cy, r) { ctx.save(); ctx.setLineDash([10, 12]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+function ghostCrest(cx, cy, r) { ctx.save(); ctx.setLineDash([10, 12]); ctx.lineWidth = 3; ctx.strokeStyle = T().ghost; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 let OC = null; function off(w, h) { if (!OC) OC = document.createElement('canvas'); OC.width = w; OC.height = h; const c = OC.getContext('2d'); c.clearRect(0, 0, w, h); return [OC, c]; }
 
 /* ---------------- layouts ---------------- */
@@ -144,7 +155,8 @@ const LAY_NO = { titleY:535, titleS:92, roundY:650, roundS:46, crestY:865, crest
 
 function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-  if (IMG.plate) ctx.drawImage(IMG.plate, 0, 0, W, H); else { ctx.fillStyle = '#0d0617'; ctx.fillRect(0, 0, W, H); }
+  if (S.theme === 'light') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (IMG.logoC) ctx.drawImage(IMG.logoC, 389, 150, 301, 301 * IMG.logoC.naturalHeight / IMG.logoC.naturalWidth); }
+  else if (IMG.plate) ctx.drawImage(IMG.plate, 0, 0, W, H); else { ctx.fillStyle = '#0d0617'; ctx.fillRect(0, 0, W, H); }
   if (S.mode === 'news') drawNews(); else drawMatch();
   drawSponsors();
 }
@@ -152,13 +164,14 @@ function draw() {
 function drawMatch() {
   const hasPl = !!(S.home.pl.img || S.away.pl.img), L = hasPl ? LAY_PL : LAY_NO;
   if (hasPl) drawPlayers();
-  text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:[0, 6, 30, 'rgba(0,0,0,.45)'] });
-  text(S.round, 540, L.roundY, { size:L.roundS, w:500, maxW:900, min:28, color:'rgba(255,255,255,.88)' });
-  const crestSh = [0, 14, 26, 'rgba(0,0,0,.55)'];
+  const th = T();
+  text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:th.tSh, color:th.title });
+  text(S.round, 540, L.roundY, { size:L.roundS, w:500, maxW:900, min:28, color:th.round });
+  const crestSh = th.crestSh;
   [['home', 840], ['away', 240]].forEach(([s, x]) => {
     const t = S[s];
     if (t.logo) contain(t.logo, x, L.crestY, L.crestW, L.crestH, crestSh); else ghostCrest(x, L.crestY, L.crestH * 0.42);
-    text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:[0, 4, 18, 'rgba(0,0,0,.5)'], color:t.name ? '#fff' : 'rgba(255,255,255,.25)' });
+    text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:th.nSh, color:t.name ? th.name : th.nameGhost });
   });
   if (S.mode === 'result') drawScore(L); else if (S.leagueLogo) contain(S.leagueLogo, 540, L.crestY, L.lgW, L.lgH);
   drawChips(L);
@@ -167,9 +180,9 @@ function drawMatch() {
 function drawScore(L) {
   const h = String(S.score.h === '' ? '-' : S.score.h), a = String(S.score.a === '' ? '-' : S.score.a);
   const sz = Math.max(h.length, a.length) > 1 ? L.scoreS * 0.78 : L.scoreS, dx = L.scoreS * 0.68;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow([0, 8, 30, 'rgba(0,0,0,.5)']); ctx.fillStyle = '#fff';
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow(T().scoreSh); ctx.fillStyle = T().score;
   ctx.fillText(h, 540 + dx, L.crestY + 4); ctx.fillText(a, 540 - dx, L.crestY + 4);
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; font(700, sz * 0.5, 'KSNum'); ctx.fillText('-', 540, L.crestY);
+  ctx.fillStyle = T().dash; font(700, sz * 0.5, 'KSNum'); ctx.fillText('-', 540, L.crestY);
   ctx.restore();
   if (S.resLabel) {
     font(500, 32); const tw = Math.min(ctx.measureText(S.resLabel).width, 240), pw = tw + 48, ph = 54, y = L.crestY + L.scoreS * 0.62;
@@ -197,7 +210,7 @@ function drawChips(L) {
 function chip(x, y, w, h, icon, label, isComm, size) {
   const ib = Math.round(h * 84 / 72);
   ctx.save();
-  rr(x, y, w - ib, h, [18, 0, 0, 18]); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.stroke();
+  const th = T(); rr(x, y, w - ib, h, [18, 0, 0, 18]); shadow(th.chipSh); ctx.fillStyle = th.chipFill; ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = th.chipLine; ctx.stroke();
   const g = ctx.createLinearGradient(x + w - ib, y, x + w - ib * 0.5, y + h); g.addColorStop(0, '#8d43c0'); g.addColorStop(1, '#5a2380');
   rr(x + w - ib, y, ib, h, [0, 18, 18, 0]); shadow([0, 8, 20, 'rgba(0,0,0,.35)']); ctx.fillStyle = g; ctx.fill(); shadow();
   const hl = ctx.createLinearGradient(0, y, 0, y + 6); hl.addColorStop(0, 'rgba(255,255,255,.25)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -208,13 +221,13 @@ function chip(x, y, w, h, icon, label, isComm, size) {
   if (!isComm) {
     const one = fit(label, 500, size, maxW, 10);
     const words = label.trim().split(/\s+/);
-    if (one >= 30 || words.length < 2) { text(label, tx, y + h / 2 + 1, { size, w:500, maxW, min:20 }); return; }
+    if (one >= 30 || words.length < 2) { text(label, tx, y + h / 2 + 1, { size, w:500, maxW, min:20, color:th.chipText }); return; }
     // long label: two balanced lines
     let best = null;
     for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '); font(500, 100); const m = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (!best || m < best.m) best = { a, b, m }; }
     const s2 = Math.min(size * 0.82, Math.floor(100 * maxW / best.m), (h - 10) / 2 / 1.12);
-    text(best.a, tx, y + h / 2 - s2 * 0.56 + 1, { size:s2, w:500, maxW, min:16 });
-    text(best.b, tx, y + h / 2 + s2 * 0.56 + 1, { size:s2, w:500, maxW, min:16 });
+    text(best.a, tx, y + h / 2 - s2 * 0.56 + 1, { size:s2, w:500, maxW, min:16, color:th.chipText });
+    text(best.b, tx, y + h / 2 + s2 * 0.56 + 1, { size:s2, w:500, maxW, min:16, color:th.chipText });
     return;
   }
   // commentator + channel badge
@@ -228,7 +241,7 @@ function chip(x, y, w, h, icon, label, isComm, size) {
   const gapL = () => gp;
   const lw = B ? B.w : 0, bh = B ? B.h : 0;
   const total = tw + gp + lw, right = tx + total / 2;
-  if (label) { ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; font(500, s); ctx.fillText(label, right, y + h / 2 + 1); ctx.restore(); }
+  if (label) { ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = th.chipText; font(500, s); ctx.fillText(label, right, y + h / 2 + 1); ctx.restore(); }
   if (B) B.draw(right - tw - gapL() - lw, y + (h - bh) / 2);
 }
 
@@ -256,7 +269,7 @@ function chanBadge(h) {
   if (!parts.length) return null;
   const w = pad * 2 + parts.reduce((a, b) => a + b, 0) + sp * (parts.length - 1);
   return { w, h, draw:(x, y) => {
-    ctx.save(); rr(x, y, w, h, h * 0.18); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.save(); rr(x, y, w, h, h * 0.18); ctx.fillStyle = T().pill; ctx.fill();
     let cx = x + w - pad; const cy = y + h / 2;
     ctx.fillStyle = '#3b1760'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     if (gw) { ctx.drawImage(lg, cx - gw, y + (h - lgH) / 2, gw, lgH); cx -= gw + sp; }
@@ -289,8 +302,28 @@ function wrapLines(str, maxW) {
   }
   return out;
 }
+function newsLayout(N, head, sub, logos, cname, k) {
+  const r = { logoH:logos.length ? (N.img ? 120 : 165) * Math.max(k, .7) : 0 };
+  r.hs = Math.max(22, Math.round(N.headSize * k)); r.ss = Math.max(18, Math.round(N.subSize * k)); r.cs = Math.round((N.img ? 40 : 46) * Math.max(k, .8));
+  font(700, r.hs); r.hl = head ? wrapLines(head, 950) : [];
+  font(500, r.ss); r.sl = sub ? wrapLines(sub, 950) : [];
+  r.hlh = r.hs * 1.32; r.slh = r.ss * 1.5;
+  r.h = (logos.length ? r.logoH + 34 : 0) + (cname ? r.cs * 1.3 + 18 : 0) + (N.label ? 66 + 30 : 0) + r.hl.length * r.hlh + (r.sl.length ? (r.hl.length ? 22 : 0) + r.sl.length * r.slh : 0);
+  return r;
+}
 function drawNews() {
-  const N = S.news, top = 270, bot = 1560, ah = bot - top;
+  const N = S.news, th = T(), top = 270, bot = 1560, ah = bot - top;
+  const logos = [];
+  if (S.home.logo) logos.push(S.home.logo);
+  if (N.showLogo && S.leagueLogo) logos.push(S.leagueLogo);
+  if (S.away.logo) logos.push(S.away.logo);
+  const cname = N.showName ? (S.leagueName || '').trim() : '';
+  const head = (N.head || '').trim(), sub = (N.sub || '').trim();
+  const empty = !head && !N.label && !sub && !logos.length && !cname;
+  const avail = N.img ? 1532 - 300 : 1545 - 300;
+  let k = 1, L = newsLayout(N, head, sub, logos, cname, k);
+  for (let it = 0; it < 40 && L.h > avail; it++) { k *= 0.96; L = newsLayout(N, head, sub, logos, cname, k); }
+  let y = empty ? 1532 : N.img ? 1532 - L.h : Math.max(300, 920 - L.h / 2);
   if (N.img) {
     const [oc, o] = off(W, ah), im = N.img;
     const s = Math.max(W / im.naturalWidth, ah / im.naturalHeight) * N.scale, w = im.naturalWidth * s, h = im.naturalHeight * s;
@@ -301,26 +334,30 @@ function drawNews() {
     const gx = o.createLinearGradient(0, 0, W, 0); [[0, .35], [.12, 1], [.88, 1], [1, .35]].forEach(([p, a]) => gx.addColorStop(p, `rgba(0,0,0,${a})`));
     o.fillStyle = gx; o.fillRect(0, 0, W, ah); o.globalCompositeOperation = 'source-over';
     ctx.drawImage(oc, 0, top);
-    const sh = ctx.createLinearGradient(0, 1000, 0, 1720); [[0, 0], [.42, .7], [.7, .9], [.84, .55], [1, 0]].forEach(([p, a]) => sh.addColorStop(p, `rgba(13,6,23,${a})`));
-    ctx.fillStyle = sh; ctx.fillRect(0, 1000, W, 720);
+    const y0 = Math.min(1000, Math.max(top, y - 170)), sh = ctx.createLinearGradient(0, y0, 0, 1720);
+    (S.theme === 'light' ? [[0, 0], [.22, .82], [.45, .95], [.86, .9], [1, 0]] : [[0, 0], [.25, .72], [.5, .9], [.86, .6], [1, 0]]).forEach(([p, a]) => sh.addColorStop(p, `rgba(${th.shade},${a})`));
+    ctx.fillStyle = sh; ctx.fillRect(0, y0, W, 1720 - y0);
   }
-  const head = (N.head || '').trim(); if (!head && !N.label && !N.sub) return;
-  let size = 76, lines; font(700, size); lines = wrapLines(head, 960);
-  while (lines.length > 4 && size > 46) { size -= 2; font(700, size); lines = wrapLines(head, 960); }
-  const lh = size * 1.32, subS = 40, pillH = 66;
-  const blockH = (N.label ? pillH + 30 : 0) + lines.length * lh + (N.sub ? 20 + subS * 1.4 : 0);
-  let y = N.img ? 1532 - blockH : Math.max(330, 915 - blockH / 2);
+  if (empty) return;
+  if (logos.length) {
+    const bw = L.logoH * 1.3, gap = 56;
+    const sz = logos.map(im => { const f = Math.min(bw / im.naturalWidth, L.logoH / im.naturalHeight); return [im.naturalWidth * f, im.naturalHeight * f]; });
+    let x = 540 + (sz.reduce((a, b) => a + b[0], 0) + gap * (logos.length - 1)) / 2;
+    logos.forEach((im, i) => { const [w, h] = sz[i]; ctx.save(); shadow(th.crestSh); ctx.drawImage(im, x - w, y + (L.logoH - h) / 2, w, h); ctx.restore(); x -= w + gap; });
+    y += L.logoH + 34;
+  }
+  if (cname) { text(cname, 540, y + L.cs * 0.65, { size:L.cs, w:700, maxW:960, min:24, color:th.accent, shadow:th.txtSh }); y += L.cs * 1.3 + 18; }
   if (N.label) {
-    font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
-    ctx.save(); const g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.9)'); g.addColorStop(1, 'rgba(106,44,142,.9)');
-    rr(540 - pw / 2, y, pw, pillH, 33); ctx.fillStyle = g; shadow([0, 10, 30, 'rgba(0,0,0,.35)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
+    const pillH = 66; font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
+    ctx.save(); const g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.92)'); g.addColorStop(1, 'rgba(106,44,142,.92)');
+    rr(540 - pw / 2, y, pw, pillH, 33); ctx.fillStyle = g; shadow([0, 10, 30, 'rgba(0,0,0,.25)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
     text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22 });
     y += pillH + 30;
   }
-  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(700, size); ctx.fillStyle = '#fff'; shadow([0, 6, 30, 'rgba(0,0,0,.5)']);
-  lines.forEach((ln, i) => ctx.fillText(ln, 540, y + lh * i + lh / 2)); ctx.restore();
-  y += lines.length * lh;
-  if (N.sub) text(N.sub, 540, y + 20 + subS * 0.7, { size:subS, w:500, maxW:960, min:24, color:'#cfaef3', shadow:[0, 4, 18, 'rgba(0,0,0,.5)'] });
+  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (L.hl.length) { font(700, L.hs); ctx.fillStyle = N.headColor || th.head; shadow(th.txtSh); L.hl.forEach((ln, i) => ctx.fillText(ln, 540, y + L.hlh * i + L.hlh / 2)); y += L.hl.length * L.hlh; }
+  if (L.sl.length) { if (L.hl.length) y += 22; font(500, L.ss); ctx.fillStyle = N.subColor || th.sub; shadow(th.txtSh ? [0, 4, 18, 'rgba(0,0,0,.5)'] : null); L.sl.forEach((ln, i) => ctx.fillText(ln, 540, y + L.slh * i + L.slh / 2)); }
+  ctx.restore();
 }
 
 function drawSponsors() {
@@ -336,7 +373,10 @@ function drawSponsors() {
     let ws = r.map(s => s.h * s.img.naturalWidth / s.img.naturalHeight), sum = ws.reduce((a, b) => a + b, 0) + pad * 2 * r.length;
     const k = Math.min(1, maxRow / sum); sum *= k;
     let x = 540 + sum / 2; // right to left
-    r.forEach((s, i) => { const w = ws[i] * k, h = s.h * k; x -= pad * k; ctx.drawImage(s.img, x - w, y + (rowH[ri] - h) / 2, w, h); x -= w + pad * k; });
+    const dv = T().div;
+    r.forEach((s, i) => { const im = (S.theme === 'light' && s.imgL) || s.img, w = ws[i] * k, h = s.h * k; x -= pad * k; ctx.drawImage(im, x - w, y + (rowH[ri] - h) / 2, w, h); x -= w;
+      if (dv && i < r.length - 1) { const dh = rowH[ri] * 0.95; ctx.fillStyle = dv; ctx.fillRect(x - pad * k - 1, y + (rowH[ri] - dh) / 2, 2, dh); }
+      x -= pad * k; });
     y += rowH[ri] + gap;
   });
 }
@@ -371,7 +411,7 @@ async function setLeague(id) {
   $('#fixtures').innerHTML = ''; $('#fxStatus').textContent = '';
   S.leagueLogo = null; redraw();
   const own = MEM.compLogos[id];
-  const im = own === 'none' ? null : own ? await loadImg(own) : await logoImg(c && c.logo);
+  const im = own === 'none' ? null : own ? await loadImg(own) : await logoImg(themed(c && c.logo));
   if (S.league !== id) return;
   S.leagueLogo = im; redraw();
 }
@@ -402,10 +442,10 @@ function renderPicker() {
   $('#pkList').innerHTML = list.map(t => `<button class="pk" type="button" data-id="${esc(t.id)}"><img loading="lazy" src="${esc(t.logo)}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(t.ar)}</b><small>${esc(t.en)}</small></span></button>`).join('');
 }
 async function setTeam(side, id) {
-  const t = S[side]; t.id = id || null;
+  const t = S[side]; t.id = id || null; t.own = false;
   const info = id && id !== 'custom' ? team(id) : null;
   t.name = info ? info.ar : ''; t.logo = null; updateTeamUI(side); redraw();
-  if (info && info.logo) { const im = await logoImg(info.logo); if (t.id === id) t.logo = im; }
+  if (info && info.logo) { const im = await logoImg(themed(info.logo)); if (t.id === id && !t.own) t.logo = im; }
   updateTeamUI(side); updateScoreLabels(); redraw();
 }
 function updateTeamUI(side) {
@@ -500,7 +540,7 @@ function bindPlayer(box, get) {
 }
 async function initSponsors() {
   const off = new Set(MEM.spOff);
-  const base = await Promise.all(DEF_SP.map(async s => ({ ...s, img:await loadImg(s.src), on:!off.has(s.key) })));
+  const base = await Promise.all(DEF_SP.map(async s => ({ ...s, img:await loadImg(s.src), imgL:await loadImg(s.srcL), on:!off.has(s.key) })));
   const custom = await Promise.all(MEM.spons.map(async s => ({ key:s.key, src:s.src, h:s.h || 56, custom:true, img:await loadImg(s.src), on:!off.has(s.key) })));
   S.spons = base.concat(custom.filter(s => s.img)); renderSponsorUI(); redraw();
 }
@@ -518,6 +558,32 @@ function renderSponsorUI() {
   });
 }
 
+/* ---------------- template + text colours ---------------- */
+async function reloadLogos() {
+  for (const side of ['home', 'away']) {
+    const t = S[side]; if (t.own || !t.id || t.id === 'custom') continue;
+    const info = team(t.id), id = t.id; if (!info || !info.logo) continue;
+    const im = await logoImg(themed(info.logo)); if (t.id === id && !t.own) t.logo = im;
+  }
+  const lid = S.league, c = COMP[lid];
+  if (!MEM.compLogos[lid] && c) { const im = await logoImg(themed(c.logo)); if (S.league === lid) S.leagueLogo = im; }
+  updateTeamUI('home'); updateTeamUI('away'); redraw();
+}
+async function setTheme(th) {
+  S.theme = th === 'light' ? 'light' : 'dark'; MEM.last.theme = S.theme; saveMem();
+  $$('#tplBar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  redraw(); await reloadLogos();
+}
+function renderSwatches() {
+  $$('.sws').forEach(box => {
+    const cur = (S.news[box.dataset.t + 'Color'] || '').toLowerCase(), custom = cur && !SW.includes(cur);
+    box.innerHTML = `<button type="button" class="sw auto${cur ? '' : ' on'}" data-c="">لون القالب</button>`
+      + SW.map(c => `<button type="button" class="sw${cur === c ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')
+      + `<label class="sw pick${custom ? ' on' : ''}" title="اختر أي لون" style="--c:${custom ? cur : '#888'}"><input type="color" value="${custom ? cur : '#ffffff'}" aria-label="اختر أي لون"></label>`;
+  });
+}
+function setNewsColor(t, c) { S.news[t + 'Color'] = c; MEM.last['n_' + t + 'Color'] = c; saveMem(); redraw(); }
+
 /* ---------------- mode ---------------- */
 function setMode(m) {
   S.mode = m;
@@ -526,7 +592,10 @@ function setMode(m) {
   $$('.r-only').forEach(e => e.classList.toggle('hidden', m !== 'result'));
   $$('.n-only').forEach(e => e.classList.toggle('hidden', m !== 'news'));
   $('#fetchFx').lastChild.textContent = m === 'result' ? 'جيب نتائج آخر الأيام' : 'جيب مباريات الأسبوعين الجايين';
-  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; $('#spN').textContent = m === 'news' ? '2' : m === 'result' ? '6' : '5';
+  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; $('#spN').textContent = m === 'news' ? '4' : m === 'result' ? '6' : '5';
+  const nw = m === 'news';
+  $('#s1T').textContent = nw ? 'البطولة' : 'البطولة والمباراة'; $('#s2T').textContent = nw ? 'الفريق' : 'الفريقين';
+  $('.team[data-side=home] .ttl').textContent = nw ? 'الفريق' : 'صاحب الأرض'; $('.team[data-side=away] .ttl').textContent = nw ? 'فريق ثاني' : 'الضيف';
   const defs = m === 'result' ? { date:true, stadium:true, time:false, comm:false } : { date:true, stadium:true, time:true, comm:true };
   Object.assign(S.chips, defs); $$('[data-chip]').forEach(c => c.checked = S.chips[c.dataset.chip]);
   $('#fixtures').innerHTML = ''; $('#fxStatus').textContent = '';
@@ -559,6 +628,7 @@ async function init() {
   for (const c of CH) if (c.logo) IMG['ch_' + c.key] = await loadImg(c.logo);
   await Promise.all([document.fonts.load('700 50px Saudi'), document.fonts.load('500 50px Saudi'), document.fonts.load('400 50px Saudi'), document.fonts.load('700 50px KSNum')]).catch(() => {});
   IMG.plate = await loadImg('assets/plate.jpg');
+  IMG.logoC = await loadImg('assets/logo_h_c.png');
   await Promise.all(Object.entries(ICONS).map(async ([k, v]) => { IMG['ic_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v)); }));
   draw();
 
@@ -574,7 +644,7 @@ async function init() {
     const side = box.dataset.side;
     box.querySelector('.tpick').onclick = () => openPicker(side);
     box.querySelector('.tname').oninput = e => { const t = S[side]; t.name = e.target.value; if (t.id && t.id !== 'custom') { MEM.names[t.id] = t.name; saveMem(); } box.querySelector('.tp').textContent = t.name || 'اختر الفريق'; updateScoreLabels(); redraw(); };
-    box.querySelector('.tlogo').onchange = async e => { const f = e.target.files[0]; if (!f) return; S[side].logo = await fileToImg(f); const im = box.querySelector('.crest img'); im.src = S[side].logo.src; im.style.visibility = 'visible'; e.target.value = ''; redraw(); };
+    box.querySelector('.tlogo').onchange = async e => { const f = e.target.files[0]; if (!f) return; S[side].logo = await fileToImg(f); S[side].own = true; const im = box.querySelector('.crest img'); im.src = S[side].logo.src; im.style.visibility = 'visible'; e.target.value = ''; redraw(); };
   });
   $('#sHome').oninput = e => { S.score.h = e.target.value; redraw(); };
   $('#sAway').oninput = e => { S.score.a = e.target.value; redraw(); };
@@ -614,7 +684,19 @@ async function init() {
   $('#nDx').oninput = e => { S.news.dx = +e.target.value; redraw(); };
   $('#nLabel').oninput = e => { S.news.label = e.target.value.trim(); redraw(); };
   $('#nHead').oninput = e => { S.news.head = e.target.value; redraw(); };
-  $('#nSub').oninput = e => { S.news.sub = e.target.value.trim(); redraw(); };
+  $('#nSub').oninput = e => { S.news.sub = e.target.value; redraw(); };
+  const bindSize = (id, key) => { const r = $('#' + id), v = $('#' + id + 'V'); r.value = S.news[key]; v.textContent = S.news[key];
+    r.oninput = () => { S.news[key] = +r.value; v.textContent = r.value; MEM.last['n_' + key] = S.news[key]; saveMem(); redraw(); }; };
+  bindSize('nHeadSize', 'headSize'); bindSize('nSubSize', 'subSize');
+  $$('.sws').forEach(box => {
+    box.addEventListener('click', e => { const b = e.target.closest('button.sw'); if (!b) return; setNewsColor(box.dataset.t, b.dataset.c); renderSwatches(); });
+    box.addEventListener('input', e => { if (e.target.type !== 'color') return; const lb = e.target.parentElement; box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); lb.classList.add('on'); lb.style.setProperty('--c', e.target.value); setNewsColor(box.dataset.t, e.target.value); });
+  });
+  $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
+  $('#nShowLogo').onchange = e => { S.news.showLogo = e.target.checked; MEM.last.n_showLogo = S.news.showLogo; saveMem(); redraw(); };
+  $('#nShowName').onchange = e => { S.news.showName = e.target.checked; MEM.last.n_showName = S.news.showName; saveMem(); redraw(); };
+  $$('#tplBar button').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+  $('#pkNone').onclick = () => { const side = pickSide; closePicker(); setTeam(side, null); };
   $('#spFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; const im = await fileToImg(f); if (!im) return;
     const src = shrinkToDataURL(im, 700), key = 'u' + Date.now(), img = await loadImg(src);
@@ -625,13 +707,19 @@ async function init() {
   if (canShare) $$('.share').forEach(b => { b.classList.remove('hidden'); b.onclick = share; });
 
   // restore last choices
+  for (const k of ['headSize', 'subSize', 'headColor', 'subColor', 'showLogo', 'showName']) if (MEM.last['n_' + k] !== undefined) S.news[k] = MEM.last['n_' + k];
+  renderSwatches();
+  ['headSize', 'subSize'].forEach(k => { const id = k === 'headSize' ? 'nHeadSize' : 'nSubSize'; $('#' + id).value = S.news[k]; $('#' + id + 'V').textContent = S.news[k]; });
+  $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
+  S.theme = MEM.last.theme === 'light' ? 'light' : 'dark';
+  $$('#tplBar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
   S.comm = MEM.last.comm || ''; $('#comm').value = S.comm;
   await setChannel(MEM.last.chan && CH.some(c => c.key === MEM.last.chan) ? MEM.last.chan : 'bein', MEM.last.chanNum || '1');
   const lc = MEM.last.league && COMP[MEM.last.league] ? MEM.last.league : 'ksa.1';
   await setCountry(COMP[lc].group, lc);
   setTeam('home', null); setTeam('away', null);
   await initSponsors();
-  window.KS = { S, draw, loadImg, setTeam, setLeague, setCountry, setChannel, openPicker, setMode, IMG, COMP };
+  window.KS = { S, draw, loadImg, setTeam, setLeague, setCountry, setChannel, openPicker, setMode, setTheme, IMG, COMP };
   window.__ready = true;
 }
 init();
