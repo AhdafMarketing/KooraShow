@@ -598,7 +598,7 @@ function setMode(m) {
   $$('.r-only').forEach(e => e.classList.toggle('hidden', m !== 'result'));
   $$('.n-only').forEach(e => e.classList.toggle('hidden', m !== 'news'));
   $('#fetchFx').lastChild.textContent = m === 'result' ? 'جيب نتائج آخر الأيام' : 'جيب مباريات الأسبوعين الجايين';
-  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; const cn = m === 'news' ? 4 : m === 'result' ? 6 : 5; $('#colN').textContent = cn; $('#spN').textContent = cn + 1;
+  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; $('#spN').textContent = m === 'news' ? '4' : m === 'result' ? '6' : '5';
   const nw = m === 'news';
   $('#s1T').textContent = nw ? 'البطولة' : 'البطولة والمباراة'; $('#s2T').textContent = nw ? 'الفريق' : 'الفريقين';
   $('.team[data-side=home] .ttl').textContent = nw ? 'الفريق' : 'صاحب الأرض'; $('.team[data-side=away] .ttl').textContent = nw ? 'فريق ثاني' : 'الضيف';
@@ -697,7 +697,7 @@ async function init() {
   $$('.sws').forEach(box => {
     box.addEventListener('click', e => { const b = e.target.closest('button.sw'); if (!b) return; setNewsColor(box.dataset.t, b.dataset.c); renderSwatches(); });
     box.addEventListener('input', e => { if (e.target.type !== 'color') return; const lb = e.target.parentElement; box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); lb.classList.add('on'); lb.style.setProperty('--c', e.target.value); setNewsColor(box.dataset.t, e.target.value); });
-    box.addEventListener('change', e => { if (e.target.type !== 'color') return; const lb = e.target.parentElement; box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); lb.classList.add('on'); lb.style.setProperty('--c', e.target.value); setNewsColor(box.dataset.t, e.target.value); });
+    box.addEventListener('change', e => { if (e.target.type !== 'color') return; setNewsColor(box.dataset.t, e.target.value); renderSwatches(); });
   });
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
   $('#nShowLogo').onchange = e => { S.news.showLogo = e.target.checked; MEM.last.n_showLogo = S.news.showLogo; saveMem(); redraw(); };
