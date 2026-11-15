@@ -124,9 +124,6 @@ const CH = [
   { key:'stc', ar:'STC TV' },
   { key:'mbc', ar:'MBC Action' },
   { key:'ontime', ar:'أون تايم سبورت', list:NUMS(1, 3) },
-  { key:'kuwait', ar:'الكويت الرياضية' },
-  { key:'oman', ar:'عمان الرياضية' },
-  { key:'bahrain', ar:'البحرين الرياضية' },
   { key:'none', ar:'بدون قناة' },
   { key:'custom', ar:'قناة أخرى' }
 ];
