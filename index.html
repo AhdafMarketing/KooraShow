@@ -289,12 +289,8 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h2><span class="n">3</span>الخبر</h2>
       <div class="field"><label for="nLabel">الوسم فوق الخبر</label>
         <input type="text" id="nLabel" list="nLabelList" value="خبر عاجل"><datalist id="nLabelList"><option value="خبر عاجل"><option value="رسميًا"><option value="انتقالات"><option value="تصريح"><option value="إحصائية"></datalist></div>
-      <div class="lblrow"><span class="lbl">لون إطار الوسم</span></div>
-      <div class="sws" data-t="label"></div>
       <div class="field" style="margin-top:12px"><label for="nHead">العنوان</label><textarea id="nHead" placeholder="اكتب الخبر هنا. الكلام ينزل للسطر اللي بعده تلقائيًا، وتقدر تضغط Enter لسطر جديد"></textarea></div>
       <div class="rng" style="margin-top:10px">حجم خط العنوان<input type="range" id="nHeadSize" min="40" max="130" value="76"><b class="rv" id="nHeadSizeV">76</b></div>
-      <div class="lblrow"><span class="lbl">لون خط العنوان</span></div>
-      <div class="sws" data-t="head"></div>
       <div class="field" style="margin-top:16px"><label for="nSub">تفاصيل الخبر</label><textarea id="nSub" placeholder="اختياري. نص أصغر تحت العنوان وينزل أسطر بعد"></textarea></div>
       <div class="rng" style="margin-top:10px">حجم خط التفاصيل<input type="range" id="nSubSize" min="24" max="90" value="40"><b class="rv" id="nSubSizeV">40</b></div>
       <div class="lblrow"><span class="lbl">لون خط التفاصيل</span></div>
@@ -309,9 +305,20 @@ input[type=date],input[type=time]{color-scheme:dark}
       </div>
     </section>
 
+    <!-- ===== colours (all modes) ===== -->
+    <section class="card">
+      <h2><span class="n" id="colN">5</span>الألوان</h2>
+      <div class="lbl">لون الإطار</div>
+      <div class="sws" data-t="label"></div>
+      <p class="hint">يتغير فيه وسم الخبر وعبارة نهاية المباراة والمربعات اللي فيها الأيقونات</p>
+      <div class="lbl" style="margin-top:14px">لون الخط</div>
+      <div class="sws" data-t="head"></div>
+      <p class="hint">يتغير فيه اسم البطولة وأسماء الفرق والنتيجة وعنوان الخبر</p>
+    </section>
+
     <!-- ===== sponsors ===== -->
     <section class="card">
-      <h2><span class="n" id="spN">5</span>الرعاة</h2>
+      <h2><span class="n" id="spN">6</span>الرعاة</h2>
       <div class="spons" id="spons"></div>
       <div class="row" style="margin-top:12px">
         <span class="btn small upl">إضافة راعي<input type="file" id="spFile" accept="image/*"></span>
@@ -350,7 +357,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   </div>
 </div>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

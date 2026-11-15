@@ -162,13 +162,14 @@ function drawMatch() {
   const hasPl = !!(S.home.pl.img || S.away.pl.img), L = hasPl ? LAY_PL : LAY_NO;
   if (hasPl) drawPlayers();
   const th = T();
-  text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:th.tSh, color:th.title });
+  const tc = S.news.headColor;
+  text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:th.tSh, color:tc || th.title });
   text(S.round, 540, L.roundY, { size:L.roundS, w:500, maxW:900, min:28, color:th.round });
   const crestSh = th.crestSh;
   [['home', 840], ['away', 240]].forEach(([s, x]) => {
     const t = S[s];
     if (t.logo) contain(t.logo, x, L.crestY, L.crestW, L.crestH, crestSh); else ghostCrest(x, L.crestY, L.crestH * 0.42);
-    text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:th.nSh, color:t.name ? th.name : th.nameGhost });
+    text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:th.nSh, color:t.name ? (tc || th.name) : th.nameGhost });
   });
   if (S.mode === 'result') drawScore(L); else if (S.leagueLogo) contain(S.leagueLogo, 540, L.crestY, L.lgW, L.lgH);
   drawChips(L);
@@ -177,15 +178,14 @@ function drawMatch() {
 function drawScore(L) {
   const h = String(S.score.h === '' ? '-' : S.score.h), a = String(S.score.a === '' ? '-' : S.score.a);
   const sz = Math.max(h.length, a.length) > 1 ? L.scoreS * 0.78 : L.scoreS, dx = L.scoreS * 0.68;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow(T().scoreSh); ctx.fillStyle = T().score;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow(T().scoreSh); ctx.fillStyle = S.news.headColor || T().score;
   ctx.fillText(h, 540 + dx, L.crestY + 4); ctx.fillText(a, 540 - dx, L.crestY + 4);
   ctx.fillStyle = T().dash; font(700, sz * 0.5, 'KSNum'); ctx.fillText('-', 540, L.crestY);
   ctx.restore();
   if (S.resLabel) {
     font(500, 32); const tw = Math.min(ctx.measureText(S.resLabel).width, 240), pw = tw + 48, ph = 54, y = L.crestY + L.scoreS * 0.62;
-    ctx.save(); const g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.9)'); g.addColorStop(1, 'rgba(106,44,142,.9)');
-    rr(540 - pw / 2, y - ph / 2, pw, ph, 25); ctx.fillStyle = g; shadow([0, 8, 20, 'rgba(0,0,0,.35)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
-    text(S.resLabel, 540, y + 1, { size:32, w:500, maxW:240, min:18 });
+    const tcol = pill(540 - pw / 2, y - ph / 2, pw, ph, 25, [0, 8, 20, 'rgba(0,0,0,.35)']);
+    text(S.resLabel, 540, y + 1, { size:32, w:500, maxW:240, min:18, color:tcol });
   }
 }
 
@@ -208,11 +208,12 @@ function chip(x, y, w, h, icon, label, isComm, size) {
   const ib = Math.round(h * 84 / 72);
   ctx.save();
   const th = T(); rr(x, y, w - ib, h, [18, 0, 0, 18]); shadow(th.chipSh); ctx.fillStyle = th.chipFill; ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = th.chipLine; ctx.stroke();
-  const g = ctx.createLinearGradient(x + w - ib, y, x + w - ib * 0.5, y + h); g.addColorStop(0, '#8d43c0'); g.addColorStop(1, '#5a2380');
-  rr(x + w - ib, y, ib, h, [0, 18, 18, 0]); shadow([0, 8, 20, 'rgba(0,0,0,.35)']); ctx.fillStyle = g; ctx.fill(); shadow();
+  const fc = S.news.labelColor, fb = fc && lum(fc) > 0.6;
+  let g = fc; if (!fc) { g = ctx.createLinearGradient(x + w - ib, y, x + w - ib * 0.5, y + h); g.addColorStop(0, '#8d43c0'); g.addColorStop(1, '#5a2380'); }
+  rr(x + w - ib, y, ib, h, [0, 18, 18, 0]); shadow([0, 8, 20, 'rgba(0,0,0,.35)']); ctx.fillStyle = g; ctx.fill(); shadow(); if (fb) { ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.stroke(); }
   const hl = ctx.createLinearGradient(0, y, 0, y + 6); hl.addColorStop(0, 'rgba(255,255,255,.25)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
   rr(x + w - ib, y, ib, h, [0, 18, 18, 0]); ctx.save(); ctx.clip(); ctx.fillStyle = hl; ctx.fillRect(x + w - ib, y, ib, 2); ctx.restore();
-  const ic = IMG['ic_' + icon]; if (ic) ctx.drawImage(ic, x + w - ib / 2 - 19 * h / 72, y + h / 2 - 19 * h / 72, 38 * h / 72, 38 * h / 72);
+  const ic = IMG[(fb ? 'icd_' : 'ic_') + icon]; if (ic) ctx.drawImage(ic, x + w - ib / 2 - 19 * h / 72, y + h / 2 - 19 * h / 72, 38 * h / 72, 38 * h / 72);
   ctx.restore();
   const tx = x + (w - ib) / 2, maxW = w - ib - 32;
   if (!isComm) {
@@ -299,6 +300,14 @@ function wrapLines(str, maxW) {
   }
   return out;
 }
+// pill in the frame colour (default blue -> purple); returns the text colour to use on it
+function pill(x, y, w, h, r, sh) {
+  const fc = S.news.labelColor, bright = fc && lum(fc) > 0.6;
+  let g = fc;
+  if (!fc) { g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(26,95,139,.92)'); g.addColorStop(1, 'rgba(106,44,142,.92)'); }
+  ctx.save(); rr(x, y, w, h, r); ctx.fillStyle = g; shadow(sh); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = bright ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
+  return bright ? '#1d1d1f' : '#fff';
+}
 function lum(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
 function newsLayout(N, head, sub, logos, cname, k) {
   const r = { logoH:logos.length ? (N.img ? 120 : 165) * Math.max(k, .7) : 0 };
@@ -347,11 +356,8 @@ function drawNews() {
   if (cname) { text(cname, 540, y + L.cs * 0.65, { size:L.cs, w:700, maxW:960, min:24, color:th.accent, shadow:th.txtSh }); y += L.cs * 1.3 + 18; }
   if (N.label) {
     const pillH = 66; font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
-    const lc = N.labelColor, bright = lc && lum(lc) > 0.6;
-    ctx.save(); let g = lc;
-    if (!lc) { g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.92)'); g.addColorStop(1, 'rgba(106,44,142,.92)'); }
-    rr(540 - pw / 2, y, pw, pillH, 33); ctx.fillStyle = g; shadow([0, 10, 30, 'rgba(0,0,0,.25)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = bright ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
-    text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22, color:bright ? '#1d1d1f' : '#fff' });
+    const tcol = pill(540 - pw / 2, y, pw, pillH, 33, [0, 10, 30, 'rgba(0,0,0,.25)']);
+    text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22, color:tcol });
     y += pillH + 30;
   }
   ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -592,7 +598,7 @@ function setMode(m) {
   $$('.r-only').forEach(e => e.classList.toggle('hidden', m !== 'result'));
   $$('.n-only').forEach(e => e.classList.toggle('hidden', m !== 'news'));
   $('#fetchFx').lastChild.textContent = m === 'result' ? 'جيب نتائج آخر الأيام' : 'جيب مباريات الأسبوعين الجايين';
-  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; $('#spN').textContent = m === 'news' ? '4' : m === 'result' ? '6' : '5';
+  $('#detN').textContent = m === 'result' ? '4' : '3'; $('#plN').textContent = m === 'result' ? '5' : '4'; const cn = m === 'news' ? 4 : m === 'result' ? 6 : 5; $('#colN').textContent = cn; $('#spN').textContent = cn + 1;
   const nw = m === 'news';
   $('#s1T').textContent = nw ? 'البطولة' : 'البطولة والمباراة'; $('#s2T').textContent = nw ? 'الفريق' : 'الفريقين';
   $('.team[data-side=home] .ttl').textContent = nw ? 'الفريق' : 'صاحب الأرض'; $('.team[data-side=away] .ttl').textContent = nw ? 'فريق ثاني' : 'الضيف';
@@ -629,7 +635,7 @@ async function init() {
   await Promise.all([document.fonts.load('700 50px Saudi'), document.fonts.load('500 50px Saudi'), document.fonts.load('400 50px Saudi'), document.fonts.load('700 50px KSNum')]).catch(() => {});
   IMG.plate = await loadImg('assets/plate.jpg');
   IMG.logoC = await loadImg('assets/logo_h_c.png');
-  await Promise.all(Object.entries(ICONS).map(async ([k, v]) => { IMG['ic_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v)); }));
+  await Promise.all(Object.entries(ICONS).map(async ([k, v]) => { IMG['ic_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v)); IMG['icd_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v.replaceAll('#fff', '#1d1d1f'))); }));
   draw();
 
   $$('#modeTabs button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -691,6 +697,7 @@ async function init() {
   $$('.sws').forEach(box => {
     box.addEventListener('click', e => { const b = e.target.closest('button.sw'); if (!b) return; setNewsColor(box.dataset.t, b.dataset.c); renderSwatches(); });
     box.addEventListener('input', e => { if (e.target.type !== 'color') return; const lb = e.target.parentElement; box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); lb.classList.add('on'); lb.style.setProperty('--c', e.target.value); setNewsColor(box.dataset.t, e.target.value); });
+    box.addEventListener('change', e => { if (e.target.type !== 'color') return; const lb = e.target.parentElement; box.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); lb.classList.add('on'); lb.style.setProperty('--c', e.target.value); setNewsColor(box.dataset.t, e.target.value); });
   });
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
   $('#nShowLogo').onchange = e => { S.news.showLogo = e.target.checked; MEM.last.n_showLogo = S.news.showLogo; saveMem(); redraw(); };
@@ -713,8 +720,9 @@ async function init() {
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
   S.theme = MEM.last.theme === 'light' ? 'light' : 'dark';
   $$('#tplBar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
-  S.comm = MEM.last.comm || ''; $('#comm').value = S.comm;
-  await setChannel(MEM.last.chan && CH.some(c => c.key === MEM.last.chan) ? MEM.last.chan : 'bein', MEM.last.chanNum || '1');
+  // every visit starts empty: no competition, no channel, no commentator, no teams
+  S.comm = ''; $('#comm').value = '';
+  await setChannel('none');
   await setCountry('custom');
   setTeam('home', null); setTeam('away', null);
   await initSponsors();
