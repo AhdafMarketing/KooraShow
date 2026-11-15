@@ -83,7 +83,7 @@ const S = {
   chan:{ prov:'bein', num:'1', name:'', img:null },
   chips:{ date:true, stadium:true, time:true, comm:true },
   score:{ h:'', a:'' }, resLabel:'نهاية المباراة',
-  news:{ label:'خبر عاجل', head:'', sub:'', img:null, scale:1, dy:0, dx:0, headSize:76, subSize:40, headColor:'', subColor:'', showLogo:true, showName:false },
+  news:{ label:'خبر عاجل', head:'', sub:'', img:null, scale:1, dy:0, dx:0, headSize:76, subSize:40, headColor:'', subColor:'', labelColor:'', showLogo:true, showName:false },
   spons:[]
 };
 const IMG = {};
@@ -299,6 +299,7 @@ function wrapLines(str, maxW) {
   }
   return out;
 }
+function lum(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
 function newsLayout(N, head, sub, logos, cname, k) {
   const r = { logoH:logos.length ? (N.img ? 120 : 165) * Math.max(k, .7) : 0 };
   r.hs = Math.max(22, Math.round(N.headSize * k)); r.ss = Math.max(18, Math.round(N.subSize * k)); r.cs = Math.round((N.img ? 40 : 46) * Math.max(k, .8));
@@ -346,9 +347,11 @@ function drawNews() {
   if (cname) { text(cname, 540, y + L.cs * 0.65, { size:L.cs, w:700, maxW:960, min:24, color:th.accent, shadow:th.txtSh }); y += L.cs * 1.3 + 18; }
   if (N.label) {
     const pillH = 66; font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
-    ctx.save(); const g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.92)'); g.addColorStop(1, 'rgba(106,44,142,.92)');
-    rr(540 - pw / 2, y, pw, pillH, 33); ctx.fillStyle = g; shadow([0, 10, 30, 'rgba(0,0,0,.25)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
-    text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22 });
+    const lc = N.labelColor, bright = lc && lum(lc) > 0.6;
+    ctx.save(); let g = lc;
+    if (!lc) { g = ctx.createLinearGradient(540 - pw / 2, 0, 540 + pw / 2, 0); g.addColorStop(0, 'rgba(26,95,139,.92)'); g.addColorStop(1, 'rgba(106,44,142,.92)'); }
+    rr(540 - pw / 2, y, pw, pillH, 33); ctx.fillStyle = g; shadow([0, 10, 30, 'rgba(0,0,0,.25)']); ctx.fill(); shadow(); ctx.lineWidth = 1.5; ctx.strokeStyle = bright ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.22)'; ctx.stroke(); ctx.restore();
+    text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22, color:bright ? '#1d1d1f' : '#fff' });
     y += pillH + 30;
   }
   ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -574,7 +577,7 @@ async function setTheme(th) {
 function renderSwatches() {
   $$('.sws').forEach(box => {
     const cur = (S.news[box.dataset.t + 'Color'] || '').toLowerCase(), custom = cur && !SW.includes(cur);
-    box.innerHTML = `<button type="button" class="sw auto${cur ? '' : ' on'}" data-c="">لون القالب</button>`
+    box.innerHTML = `<button type="button" class="sw auto${cur ? '' : ' on'}" data-c="">${box.dataset.t === 'label' ? 'الأصلي' : 'لون القالب'}</button>`
       + SW.map(c => `<button type="button" class="sw${cur === c ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')
       + `<label class="sw pick${custom ? ' on' : ''}" title="اختر أي لون" style="--c:${custom ? cur : '#888'}"><input type="color" value="${custom ? cur : '#ffffff'}" aria-label="اختر أي لون"></label>`;
   });
@@ -704,7 +707,7 @@ async function init() {
   if (canShare) $$('.share').forEach(b => { b.classList.remove('hidden'); b.onclick = share; });
 
   // restore last choices
-  for (const k of ['headSize', 'subSize', 'headColor', 'subColor', 'showLogo', 'showName']) if (MEM.last['n_' + k] !== undefined) S.news[k] = MEM.last['n_' + k];
+  for (const k of ['headSize', 'subSize', 'headColor', 'subColor', 'labelColor', 'showLogo', 'showName']) if (MEM.last['n_' + k] !== undefined) S.news[k] = MEM.last['n_' + k];
   renderSwatches();
   ['headSize', 'subSize'].forEach(k => { const id = k === 'headSize' ? 'nHeadSize' : 'nSubSize'; $('#' + id).value = S.news[k]; $('#' + id + 'V').textContent = S.news[k]; });
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
@@ -712,8 +715,7 @@ async function init() {
   $$('#tplBar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
   S.comm = MEM.last.comm || ''; $('#comm').value = S.comm;
   await setChannel(MEM.last.chan && CH.some(c => c.key === MEM.last.chan) ? MEM.last.chan : 'bein', MEM.last.chanNum || '1');
-  const lc = MEM.last.league && COMP[MEM.last.league] ? MEM.last.league : 'ksa.1';
-  await setCountry(COMP[lc].group, lc);
+  await setCountry('custom');
   setTeam('home', null); setTeam('away', null);
   await initSponsors();
   window.KS = { S, draw, loadImg, setTeam, setLeague, setCountry, setChannel, openPicker, setMode, setTheme, IMG, COMP };
