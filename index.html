@@ -131,6 +131,39 @@ input[type=date],input[type=time]{color-scheme:dark}
 .sw.pick.on{background:var(--c)}
 .sw.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
 .rv{min-width:34px;text-align:center;font-family:KSNum,Saudi;color:var(--text);font-size:13px}
+/* move / resize panel */
+.pvMain{display:flex;flex-direction:column;gap:12px;min-width:0}
+#cv{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.adj{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.adj .ah{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.adj .ah b{font-size:15px}
+.adj select{min-height:42px;padding-top:7px;padding-bottom:7px;font-size:14px}
+.lnk{appearance:none;border:0;background:none;color:var(--lilac);font-size:13px;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+.ar{display:grid;grid-template-columns:70px 34px minmax(0,1fr) 34px 46px;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.ar input[type=range]{width:100%;margin:0;accent-color:var(--p2)}
+.ar button{appearance:none;border:1px solid var(--line2);background:var(--card2);border-radius:9px;height:34px;padding:0;cursor:pointer;font-weight:700;font-size:15px;color:var(--text);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.ar button:active:not(:disabled){background:var(--p)}
+.ar .rv{font-weight:400;direction:ltr}
+.adj .btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chk.sm{min-height:38px;padding:5px 10px;font-size:14px}
+.adj :disabled{opacity:.38;cursor:default}
+.adj .chk:has(:disabled){opacity:.38;cursor:default}
+@media (min-width:901px) and (max-width:1199px){
+  #cv{max-height:calc(100vh - 470px);min-height:380px;width:auto;margin:0 auto}
+  #previewCol{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;border-radius:22px}
+}
+@media (max-width:900px){.pvHint{display:none}}
+@media (min-width:1200px){
+  .wrap{max-width:1360px;grid-template-columns:minmax(0,1fr) auto}
+  .prevBox{flex-direction:row;align-items:flex-start}
+  .pvMain{width:auto}
+  #cv{height:min(calc(100vh - 230px),900px);min-height:520px;width:auto}
+  .adj{width:262px;flex:none}
+  /* narrow side panel: label + value on top, slider with its buttons underneath */
+  .ar{grid-template-columns:34px minmax(0,1fr) 34px;grid-template-areas:"l l v" "a r b";row-gap:4px}
+  .ar>span{grid-area:l}.ar>.rv{grid-area:v;text-align:end}
+  .ar>button:first-of-type{grid-area:a}.ar>input{grid-area:r}.ar>button:last-of-type{grid-area:b}
+}
 @media (max-width:520px){.sheet{align-items:flex-end;padding:0}.sheetBox{border-radius:20px 20px 0 0;max-height:86vh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}#pkList{grid-template-columns:1fr 1fr}}
 @media (max-width:900px){
   .wrap{grid-template-columns:1fr;padding:14px 16px 110px;gap:16px}
@@ -276,20 +309,22 @@ input[type=date],input[type=time]{color-scheme:dark}
           <div class="lbl">لاعب صاحب الأرض</div>
           <div class="thumb">ارفع صورة مفرغة PNG</div>
           <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" class="pfile" accept="image/*"></span><button class="btn small ghost pdel" title="حذف">حذف</button></div>
-          <div class="rng">الحجم<input type="range" class="pscale" min="60" max="170" value="100"></div>
-          <div class="rng">فوق وتحت<input type="range" class="pdy" min="-250" max="250" value="0"></div>
+          <div class="rng">الحجم<input type="range" data-adj="plH" data-p="s" min="20" max="250" value="100"></div>
+          <div class="rng">فوق وتحت<input type="range" data-adj="plH" data-p="y" min="-960" max="960" value="0"></div>
+          <div class="rng">يمين ويسار<input type="range" data-adj="plH" data-p="x" min="-540" max="540" value="0" dir="ltr"></div>
           <label class="chk"><input type="checkbox" class="pflip">اعكس الاتجاه</label>
         </div>
         <div class="pl" data-side="away">
           <div class="lbl">لاعب الضيف</div>
           <div class="thumb">ارفع صورة مفرغة PNG</div>
           <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" class="pfile" accept="image/*"></span><button class="btn small ghost pdel" title="حذف">حذف</button></div>
-          <div class="rng">الحجم<input type="range" class="pscale" min="60" max="170" value="100"></div>
-          <div class="rng">فوق وتحت<input type="range" class="pdy" min="-250" max="250" value="0"></div>
+          <div class="rng">الحجم<input type="range" data-adj="plA" data-p="s" min="20" max="250" value="100"></div>
+          <div class="rng">فوق وتحت<input type="range" data-adj="plA" data-p="y" min="-960" max="960" value="0"></div>
+          <div class="rng">يمين ويسار<input type="range" data-adj="plA" data-p="x" min="-540" max="540" value="0" dir="ltr"></div>
           <label class="chk"><input type="checkbox" class="pflip">اعكس الاتجاه</label>
         </div>
       </div>
-      <p class="hint">بدون صور تتكبر الشعارات وتتوسط الستوري تلقائيًا</p>
+      <p class="hint">بدون صور تتكبر الشعارات وتتوسط الستوري تلقائيًا. وتقدر تسحب الصورة في المعاينة بنفسك</p>
     </section>
 
     <!-- ===== news ===== -->
@@ -311,9 +346,9 @@ input[type=date],input[type=time]{color-scheme:dark}
         <div class="lbl">صورة الخبر</div>
         <div class="thumb">ارفع صورة لاعب أو لقطة من المباراة</div>
         <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" id="nFile" accept="image/*"></span><button class="btn small ghost" id="nDel">حذف</button></div>
-        <div class="rng">الحجم<input type="range" id="nScale" min="100" max="220" value="100"></div>
-        <div class="rng">فوق وتحت<input type="range" id="nDy" min="-300" max="300" value="0"></div>
-        <div class="rng">يمين ويسار<input type="range" id="nDx" min="-300" max="300" value="0"></div>
+        <div class="rng">الحجم<input type="range" data-adj="nimg" data-p="s" min="20" max="250" value="100"></div>
+        <div class="rng">فوق وتحت<input type="range" data-adj="nimg" data-p="y" min="-960" max="960" value="0"></div>
+        <div class="rng">يمين ويسار<input type="range" data-adj="nimg" data-p="x" min="-540" max="540" value="0" dir="ltr"></div>
       </div>
     </section>
 
@@ -330,12 +365,23 @@ input[type=date],input[type=time]{color-scheme:dark}
 
   <aside id="previewCol">
     <div class="prevBox">
-      <canvas id="cv" width="1080" height="1920" aria-label="معاينة الستوري"></canvas>
-      <div class="actions">
-        <button class="btn primary dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تحميل الستوري</button>
-        <button class="btn share hidden" title="مشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>مشاركة</button>
+      <div class="pvMain">
+        <canvas id="cv" width="1080" height="1920" aria-label="معاينة الستوري"></canvas>
+        <div class="actions">
+          <button class="btn primary dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تحميل الستوري</button>
+          <button class="btn share hidden" title="مشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>مشاركة</button>
+        </div>
+        <div class="hint pvHint" style="margin:0;text-align:center">PNG بمقاس 1080 × 1920</div>
       </div>
-      <div class="hint" style="margin:0;text-align:center">PNG بمقاس 1080 × 1920</div>
+      <div class="adj" id="adjBox">
+        <div class="ah"><b>تحريك وتكبير</b><button class="lnk" id="adjResetAll" type="button">رجّع كل الأماكن</button></div>
+        <select id="adjSel" aria-label="العنصر اللي تبي تحركه"></select>
+        <div class="ar"><span>الحجم</span><button type="button" data-step="s,-2" aria-label="أصغر">−</button><input type="range" data-p="s" min="20" max="250" value="100" aria-label="الحجم"><button type="button" data-step="s,2" aria-label="أكبر">+</button><b class="rv" data-v="s">100%</b></div>
+        <div class="ar"><span>فوق وتحت</span><button type="button" data-step="y,-4" aria-label="فوق">▲</button><input type="range" data-p="y" min="-960" max="960" value="0" aria-label="فوق وتحت"><button type="button" data-step="y,4" aria-label="تحت">▼</button><b class="rv" data-v="y">0</b></div>
+        <div class="ar"><span>يمين ويسار</span><button type="button" data-step="x,4" aria-label="يمين">▶</button><input type="range" data-p="x" min="-540" max="540" value="0" dir="ltr" aria-label="يمين ويسار"><button type="button" data-step="x,-4" aria-label="يسار">◀</button><b class="rv" data-v="x">0</b></div>
+        <div class="btns"><label class="chk sm"><input type="checkbox" id="adjHide">إخفاء</label><button class="btn small ghost" id="adjReset" type="button">رجّع مكانه</button></div>
+        <p class="hint" id="adjHint" style="margin:0"></p>
+      </div>
     </div>
   </aside>
 </div>
@@ -358,7 +404,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   </div>
 </div>
 
-<script src="data.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

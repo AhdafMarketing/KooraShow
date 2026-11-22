@@ -7,7 +7,7 @@ const cv = $('#cv'), ctx = cv.getContext('2d');
 
 /* ---------------- memory (this browser only) ---------------- */
 const MEM_KEY = 'ks_story_mem_v1';
-const MEM = { names:{}, venues:{}, stadiums:[], comms:[], chans:{}, spons:[], spOff:[], last:{}, compLogos:{} };
+const MEM = { names:{}, venues:{}, stadiums:[], comms:[], chans:{}, spons:[], spOff:[], last:{}, compLogos:{}, adj:{} };
 try { Object.assign(MEM, JSON.parse(localStorage.getItem(MEM_KEY) || '{}')); } catch (e) {}
 function saveMem() { try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch (e) {} }
 function remember(list, v) { v = (v || '').trim(); if (!v) return; const i = MEM[list].indexOf(v); if (i > -1) MEM[list].splice(i, 1); MEM[list].unshift(v); MEM[list] = MEM[list].slice(0, 40); }
@@ -75,7 +75,7 @@ function venueAr(en) {
 }
 
 /* ---------------- state ---------------- */
-const blankTeam = () => ({ id:null, name:'', logo:null, pl:{ img:null, scale:1, dy:0, flip:false } });
+const blankTeam = () => ({ id:null, name:'', logo:null, pl:{ img:null, flip:false } });
 const S = {
   mode:'pre', theme:'dark', league:null, leagueName:'', leagueLogo:null, round:'',
   home:blankTeam(), away:blankTeam(),
@@ -83,7 +83,7 @@ const S = {
   chan:{ prov:'bein', num:'1', name:'', img:null },
   chips:{ date:true, stadium:true, time:true, comm:true },
   score:{ h:'', a:'' }, resLabel:'نهاية المباراة',
-  news:{ label:'خبر عاجل', head:'', sub:'', img:null, scale:1, dy:0, dx:0, headSize:76, subSize:40, headColor:'', subColor:'', labelColor:'', showLogo:true, showName:false },
+  news:{ label:'خبر عاجل', head:'', sub:'', img:null, headSize:76, subSize:40, headColor:'', subColor:'', labelColor:'', showLogo:true, showName:false },
   spons:[]
 };
 const IMG = {};
@@ -133,29 +133,72 @@ function font(w, s, fam) { ctx.font = `${w} ${s}px ${fam || 'Saudi'}`; }
 function fit(text, w, s, maxW, min, fam) { let z = s; font(w, z, fam); while (ctx.measureText(text).width > maxW && z > min) { z -= 1; font(w, z, fam); } return z; }
 function shadow(o) { if (o) { ctx.shadowOffsetX = o[0]; ctx.shadowOffsetY = o[1]; ctx.shadowBlur = o[2]; ctx.shadowColor = o[3]; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0; } }
 function text(str, x, y, o) {
-  if (!str) return;
+  if (!str) return null;
   ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
-  fit(str, o.w || 700, o.size, o.maxW || 1000, o.min || 20, o.fam);
+  const z = fit(str, o.w || 700, o.size, o.maxW || 1000, o.min || 20, o.fam), tw = Math.min(ctx.measureText(str).width, o.maxW || 1000);
   shadow(o.shadow); ctx.fillStyle = o.color || '#fff'; ctx.fillText(str, x, y); ctx.restore();
+  return [x - tw / 2, y - z * 0.62, tw, z * 1.24];
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else { const R = Array.isArray(r) ? r : [r, r, r, r]; ctx.moveTo(x + R[0], y); ctx.lineTo(x + w - R[1], y); ctx.quadraticCurveTo(x + w, y, x + w, y + R[1]); ctx.lineTo(x + w, y + h - R[2]); ctx.quadraticCurveTo(x + w, y + h, x + w - R[2], y + h); ctx.lineTo(x + R[3], y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - R[3]); ctx.lineTo(x, y + R[0]); ctx.quadraticCurveTo(x, y, x + R[0], y); ctx.closePath(); } }
 function contain(im, cx, cy, maxW, maxH, sh) {
-  if (!im) return; const s = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+  if (!im) return null; const s = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
   const w = im.naturalWidth * s, h = im.naturalHeight * s; ctx.save(); shadow(sh); ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); ctx.restore();
+  return [cx - w / 2, cy - h / 2, w, h];
 }
 function ghostCrest(cx, cy, r) { ctx.save(); ctx.setLineDash([10, 12]); ctx.lineWidth = 3; ctx.strokeStyle = T().ghost; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 let OC = null; function off(w, h) { if (!OC) OC = document.createElement('canvas'); OC.width = w; OC.height = h; const c = OC.getContext('2d'); c.clearRect(0, 0, w, h); return [OC, c]; }
+
+/* ---------------- move / resize any element ---------------- */
+const EL = {
+  logo:'شعار كورة شو', title:'اسم البطولة (العنوان)', round:'الجولة (تحت العنوان)', crestH:'شعار صاحب الأرض', crestA:'شعار الضيف',
+  nameH:'اسم صاحب الأرض', nameA:'اسم الضيف', lg:'شعار البطولة (بالنص)', score:'النتيجة', resLabel:'عبارة النتيجة', chips:'الخانات (التاريخ والملعب...)',
+  plH:'صورة لاعب صاحب الأرض', plA:'صورة لاعب الضيف',
+  nimg:'صورة الخبر', nlogos:'الشعارات فوق الخبر', ncomp:'اسم البطولة', nlabel:'الوسم (خبر عاجل)', nhead:'عنوان الخبر', nsub:'تفاصيل الخبر',
+  spons:'الرعاة'
+};
+const MODE_EL = {
+  pre:['logo', 'title', 'round', 'crestH', 'lg', 'crestA', 'nameH', 'nameA', 'chips', 'plH', 'plA', 'spons'],
+  result:['logo', 'title', 'round', 'crestH', 'score', 'crestA', 'resLabel', 'nameH', 'nameA', 'chips', 'plH', 'plA', 'spons'],
+  news:['logo', 'nlogos', 'ncomp', 'nlabel', 'nhead', 'nsub', 'nimg', 'spons']
+};
+const SHARED_EL = new Set(['logo', 'spons']);   // same place in all three modes
+const ADJ0 = () => ({ x:0, y:0, s:1, h:false });
+function A(k) {
+  const g = SHARED_EL.has(k) ? 'all' : S.mode, b = MEM.adj[g] || (MEM.adj[g] = {});
+  if (!b[k]) b[k] = ADJ0(); return b[k];
+}
+const isMoved = a => a.h || a.x || a.y || a.s !== 1;
+let HIT = {}, SEL = null, CLEAN = false;
+// draw one element moved/scaled around its pivot; fn draws it in its normal place and returns its box
+function E(k, px, py, fn) {
+  const a = A(k); if (a.h) return;
+  ctx.save(); ctx.translate(px + a.x, py + a.y); ctx.scale(a.s, a.s); ctx.translate(-px, -py);
+  const b = fn(); ctx.restore();
+  if (b) HIT[k] = [px + a.x + (b[0] - px) * a.s, py + a.y + (b[1] - py) * a.s, b[2] * a.s, b[3] * a.s];
+}
 
 /* ---------------- layouts ---------------- */
 const LAY_PL = { titleY:315, titleS:82, roundY:401, roundS:42, crestY:586, crestW:270, crestH:236, lgW:200, lgH:138, nameY:755, nameS:52, chipTop:826, chipH:72, chipGap:20, chipS:34, scoreS:130 };
 const LAY_NO = { titleY:535, titleS:92, roundY:650, roundS:46, crestY:865, crestW:320, crestH:290, lgW:230, lgH:165, nameY:1085, nameS:60, chipTop:1182, chipH:82, chipGap:22, chipS:37, scoreS:150 };
 
 function draw() {
+  HIT = {};
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-  if (S.theme === 'light') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (IMG.logoC) ctx.drawImage(IMG.logoC, 389, 150, 301, 301 * IMG.logoC.naturalHeight / IMG.logoC.naturalWidth); }
+  if (S.theme === 'light') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   else if (IMG.plate) ctx.drawImage(IMG.plate, 0, 0, W, H); else { ctx.fillStyle = '#0d0617'; ctx.fillRect(0, 0, W, H); }
   if (S.mode === 'news') drawNews(); else drawMatch();
   drawSponsors();
+  drawLogo();
+  if (!CLEAN && SEL && HIT[SEL]) {   // selection frame: preview only, never in the downloaded PNG
+    const [x, y, w, h] = HIT[SEL]; ctx.save(); ctx.setLineDash([16, 10]); ctx.lineWidth = 5;
+    ctx.strokeStyle = S.theme === 'light' ? '#8d43c0' : '#e2c8ff'; ctx.strokeRect(x - 10, y - 10, w + 20, h + 20); ctx.restore();
+  }
+}
+
+function drawLogo() {
+  const im = S.theme === 'light' ? IMG.logoC : IMG.logoW; if (!im) return;
+  const x = 389, y = 150, w = 301, h = w * im.naturalHeight / im.naturalWidth;
+  E('logo', x + w / 2, y + h / 2, () => { ctx.drawImage(im, x, y, w, h); return [x, y, w, h]; });
 }
 
 function drawMatch() {
@@ -163,29 +206,37 @@ function drawMatch() {
   if (hasPl) drawPlayers();
   const th = T();
   const tc = S.news.headColor;
-  text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:th.tSh, color:tc || th.title });
-  text(S.round, 540, L.roundY, { size:L.roundS, w:500, maxW:900, min:28, color:th.round });
+  E('title', 540, L.titleY, () => text(S.leagueName, 540, L.titleY, { size:L.titleS, maxW:980, min:48, shadow:th.tSh, color:tc || th.title }));
+  E('round', 540, L.roundY, () => text(S.round, 540, L.roundY, { size:L.roundS, w:500, maxW:900, min:28, color:th.round }));
   const crestSh = th.crestSh;
-  [['home', 840], ['away', 240]].forEach(([s, x]) => {
+  [['home', 840, 'H'], ['away', 240, 'A']].forEach(([s, x, K]) => {
     const t = S[s];
-    if (t.logo) contain(t.logo, x, L.crestY, L.crestW, L.crestH, crestSh); else ghostCrest(x, L.crestY, L.crestH * 0.42);
-    text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:th.nSh, color:t.name ? (tc || th.name) : th.nameGhost });
+    E('crest' + K, x, L.crestY, () => { if (t.logo) return contain(t.logo, x, L.crestY, L.crestW, L.crestH, crestSh);
+      const r = L.crestH * 0.42; ghostCrest(x, L.crestY, r); return [x - r, L.crestY - r, r * 2, r * 2]; });
+    E('name' + K, x, L.nameY, () => text(t.name || (s === 'home' ? 'صاحب الأرض' : 'الضيف'), x, L.nameY, { size:L.nameS, maxW:420, min:28, shadow:th.nSh, color:t.name ? (tc || th.name) : th.nameGhost }));
   });
-  if (S.mode === 'result') drawScore(L); else if (S.leagueLogo) contain(S.leagueLogo, 540, L.crestY, L.lgW, L.lgH);
+  if (S.mode === 'result') drawScore(L); else if (S.leagueLogo) E('lg', 540, L.crestY, () => contain(S.leagueLogo, 540, L.crestY, L.lgW, L.lgH));
   drawChips(L);
 }
 
 function drawScore(L) {
   const h = String(S.score.h === '' ? '-' : S.score.h), a = String(S.score.a === '' ? '-' : S.score.a);
   const sz = Math.max(h.length, a.length) > 1 ? L.scoreS * 0.78 : L.scoreS, dx = L.scoreS * 0.68;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow(T().scoreSh); ctx.fillStyle = S.news.headColor || T().score;
-  ctx.fillText(h, 540 + dx, L.crestY + 4); ctx.fillText(a, 540 - dx, L.crestY + 4);
-  ctx.fillStyle = T().dash; font(700, sz * 0.5, 'KSNum'); ctx.fillText('-', 540, L.crestY);
-  ctx.restore();
+  E('score', 540, L.crestY, () => {
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; font(700, sz, 'KSNum'); shadow(T().scoreSh); ctx.fillStyle = S.news.headColor || T().score;
+    const wh = ctx.measureText(h).width, wa = ctx.measureText(a).width;
+    ctx.fillText(h, 540 + dx, L.crestY + 4); ctx.fillText(a, 540 - dx, L.crestY + 4);
+    ctx.fillStyle = T().dash; font(700, sz * 0.5, 'KSNum'); ctx.fillText('-', 540, L.crestY);
+    ctx.restore();
+    const x0 = 540 - dx - wa / 2, x1 = 540 + dx + wh / 2; return [x0, L.crestY - sz * 0.42, x1 - x0, sz * 0.84];
+  });
   if (S.resLabel) {
     font(500, 32); const tw = Math.min(ctx.measureText(S.resLabel).width, 240), pw = tw + 48, ph = 54, y = L.crestY + L.scoreS * 0.62;
-    const tcol = pill(540 - pw / 2, y - ph / 2, pw, ph, 25, [0, 8, 20, 'rgba(0,0,0,.35)']);
-    text(S.resLabel, 540, y + 1, { size:32, w:500, maxW:240, min:18, color:tcol });
+    E('resLabel', 540, y, () => {
+      const tcol = pill(540 - pw / 2, y - ph / 2, pw, ph, 25, [0, 8, 20, 'rgba(0,0,0,.35)']);
+      text(S.resLabel, 540, y + 1, { size:32, w:500, maxW:240, min:18, color:tcol });
+      return [540 - pw / 2, y - ph / 2, pw, ph];
+    });
   }
 }
 
@@ -195,13 +246,19 @@ function drawChips(L) {
   if (S.chips.stadium && S.stadium) list.push(['std', S.stadium]);
   if (S.chips.time && S.time) list.push(['clk', fmtTime(S.time)]);
   if (S.chips.comm && (S.comm || S.chan.prov !== 'none')) list.push(['mic', S.comm, true]);
-  const cw = 422, gap = 44, left = 96;
-  list.forEach((c, i) => {
-    const row = Math.floor(i / 2), col = i % 2, alone = i === list.length - 1 && list.length % 2 === 1;
-    let w = cw;
-    if (alone && c[2]) { const h = L.chipH, B = chanBadge(50 * h / 72); font(500, L.chipS); w = Math.min(760, Math.max(cw, (c[1] ? ctx.measureText(c[1]).width : 0) + (c[1] && B ? 14 : 0) + (B ? B.w : 0) + Math.round(h * 84 / 72) + 64)); }
-    const x = alone ? 540 - w / 2 : (col === 0 ? left + cw + gap : left), y = L.chipTop + row * (L.chipH + L.chipGap);
-    chip(x, y, w, L.chipH, c[0], c[1], c[2], L.chipS);
+  if (!list.length) return;
+  const cw = 422, gap = 44, left = 96, rows = Math.ceil(list.length / 2), bh = rows * L.chipH + (rows - 1) * L.chipGap;
+  E('chips', 540, L.chipTop + bh / 2, () => {
+    let x0 = left, x1 = left + cw * 2 + gap;
+    list.forEach((c, i) => {
+      const row = Math.floor(i / 2), col = i % 2, alone = i === list.length - 1 && list.length % 2 === 1;
+      let w = cw;
+      if (alone && c[2]) { const h = L.chipH, B = chanBadge(50 * h / 72); font(500, L.chipS); w = Math.min(760, Math.max(cw, (c[1] ? ctx.measureText(c[1]).width : 0) + (c[1] && B ? 14 : 0) + (B ? B.w : 0) + Math.round(h * 84 / 72) + 64)); }
+      const x = alone ? 540 - w / 2 : (col === 0 ? left + cw + gap : left), y = L.chipTop + row * (L.chipH + L.chipGap);
+      if (list.length === 1) { x0 = x; x1 = x + w; }
+      chip(x, y, w, L.chipH, c[0], c[1], c[2], L.chipS);
+    });
+    return [x0, L.chipTop, x1 - x0, bh];
   });
 }
 function chip(x, y, w, h, icon, label, isComm, size) {
@@ -277,18 +334,20 @@ function chanBadge(h) {
   } };
 }
 
+// each player is a block (photo + its bottom fade) that moves and scales as one piece
 function drawPlayers() {
-  const top = 1034, ah = 540, [oc, o] = off(W, ah);
-  for (const [s, cx] of [['away', 284], ['home', 796]]) {
+  const top = 1034, ah = 540, pw = 520;
+  for (const [s, cx, K] of [['away', 284, 'A'], ['home', 796, 'H']]) {
     const p = S[s].pl; if (!p.img) continue;
-    const w = 520 * p.scale, h = w * p.img.naturalHeight / p.img.naturalWidth;
-    o.save(); o.translate(cx, 0); if (p.flip) o.scale(-1, 1); o.drawImage(p.img, -w / 2, p.dy, w, h); o.restore();
+    const h = pw * p.img.naturalHeight / p.img.naturalWidth, [oc, o] = off(pw, ah);
+    o.save(); if (p.flip) { o.translate(pw, 0); o.scale(-1, 1); } o.drawImage(p.img, 0, 0, pw, h); o.restore();
+    o.globalCompositeOperation = 'destination-in';
+    const g = o.createLinearGradient(0, 0, 0, ah);
+    [[0, 1], [249, 1], [332, .75], [407, .4], [465, .14], [515, 0], [540, 0]].forEach(([y, a]) => g.addColorStop(y / ah, `rgba(0,0,0,${a})`));
+    o.fillStyle = g; o.fillRect(0, 0, pw, ah); o.globalCompositeOperation = 'source-over';
+    const vis = Math.min(h, 470);
+    E('pl' + K, cx, top + vis / 2, () => { ctx.drawImage(oc, cx - pw / 2, top); return [cx - pw / 2, top, pw, vis]; });
   }
-  o.globalCompositeOperation = 'destination-in';
-  const g = o.createLinearGradient(0, 0, 0, ah);
-  [[0, 1], [249, 1], [332, .75], [407, .4], [465, .14], [515, 0], [540, 0]].forEach(([y, a]) => g.addColorStop(y / ah, `rgba(0,0,0,${a})`));
-  o.fillStyle = g; o.fillRect(0, 0, W, ah); o.globalCompositeOperation = 'source-over';
-  ctx.drawImage(oc, 0, top);
 }
 
 function wrapLines(str, maxW) {
@@ -332,38 +391,51 @@ function drawNews() {
   for (let it = 0; it < 40 && L.h > avail; it++) { k *= 0.96; L = newsLayout(N, head, sub, logos, cname, k); }
   let y = empty ? 1532 : N.img ? 1532 - L.h : Math.max(300, 920 - L.h / 2);
   if (N.img) {
+    // the photo and its soft edges are one block that moves and scales together
     const [oc, o] = off(W, ah), im = N.img;
-    const s = Math.max(W / im.naturalWidth, ah / im.naturalHeight) * N.scale, w = im.naturalWidth * s, h = im.naturalHeight * s;
-    o.drawImage(im, (W - w) / 2 + N.dx, N.dy, w, h);
+    const s = Math.max(W / im.naturalWidth, ah / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    o.drawImage(im, (W - w) / 2, 0, w, h);
     o.globalCompositeOperation = 'destination-in';
     const g = o.createLinearGradient(0, 0, 0, ah); [[0, 0], [.13, 1], [.62, 1], [.95, 0], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(0,0,0,${a})`));
     o.fillStyle = g; o.fillRect(0, 0, W, ah);
     const gx = o.createLinearGradient(0, 0, W, 0); [[0, .35], [.12, 1], [.88, 1], [1, .35]].forEach(([p, a]) => gx.addColorStop(p, `rgba(0,0,0,${a})`));
     o.fillStyle = gx; o.fillRect(0, 0, W, ah); o.globalCompositeOperation = 'source-over';
-    ctx.drawImage(oc, 0, top);
-    const y0 = Math.min(1000, Math.max(top, y - 170)), sh = ctx.createLinearGradient(0, y0, 0, 1720);
+    E('nimg', 540, top + ah / 2, () => { ctx.drawImage(oc, 0, top); return [0, top, W, Math.min(h, ah * 0.95)]; });
+    // the dark shade behind the text follows the text up if it was moved up
+    const up = Math.min(0, ...['nlogos', 'ncomp', 'nlabel', 'nhead', 'nsub'].map(k => A(k).y));
+    const y0 = Math.max(0, Math.min(1000, Math.max(top, y - 170)) + up), sh = ctx.createLinearGradient(0, y0, 0, 1720);
     (S.theme === 'light' ? [[0, 0], [.22, .82], [.45, .95], [.86, .9], [1, 0]] : [[0, 0], [.25, .72], [.5, .9], [.86, .6], [1, 0]]).forEach(([p, a]) => sh.addColorStop(p, `rgba(${th.shade},${a})`));
     ctx.fillStyle = sh; ctx.fillRect(0, y0, W, 1720 - y0);
   }
   if (empty) return;
   if (logos.length) {
-    const bw = L.logoH * 1.3, gap = 56;
+    const bw = L.logoH * 1.3, gap = 56, y1 = y;
     const sz = logos.map(im => { const f = Math.min(bw / im.naturalWidth, L.logoH / im.naturalHeight); return [im.naturalWidth * f, im.naturalHeight * f]; });
-    let x = 540 + (sz.reduce((a, b) => a + b[0], 0) + gap * (logos.length - 1)) / 2;
-    logos.forEach((im, i) => { const [w, h] = sz[i]; ctx.save(); shadow(th.crestSh); ctx.drawImage(im, x - w, y + (L.logoH - h) / 2, w, h); ctx.restore(); x -= w + gap; });
+    const tw = sz.reduce((a, b) => a + b[0], 0) + gap * (logos.length - 1);
+    E('nlogos', 540, y1 + L.logoH / 2, () => {
+      let x = 540 + tw / 2;
+      logos.forEach((im, i) => { const [w, h] = sz[i]; ctx.save(); shadow(th.crestSh); ctx.drawImage(im, x - w, y1 + (L.logoH - h) / 2, w, h); ctx.restore(); x -= w + gap; });
+      return [540 - tw / 2, y1, tw, L.logoH];
+    });
     y += L.logoH + 34;
   }
-  if (cname) { text(cname, 540, y + L.cs * 0.65, { size:L.cs, w:700, maxW:960, min:24, color:th.accent, shadow:th.txtSh }); y += L.cs * 1.3 + 18; }
+  if (cname) { const cy = y + L.cs * 0.65; E('ncomp', 540, cy, () => text(cname, 540, cy, { size:L.cs, w:700, maxW:960, min:24, color:th.accent, shadow:th.txtSh })); y += L.cs * 1.3 + 18; }
   if (N.label) {
-    const pillH = 66; font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
-    const tcol = pill(540 - pw / 2, y, pw, pillH, 33, [0, 10, 30, 'rgba(0,0,0,.25)']);
-    text(N.label, 540, y + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22, color:tcol });
+    const pillH = 66, y1 = y; font(500, 36); const pw = Math.min(ctx.measureText(N.label).width, 600) + 76;
+    E('nlabel', 540, y1 + pillH / 2, () => {
+      const tcol = pill(540 - pw / 2, y1, pw, pillH, 33, [0, 10, 30, 'rgba(0,0,0,.25)']);
+      text(N.label, 540, y1 + pillH / 2 + 1, { size:36, w:500, maxW:600, min:22, color:tcol });
+      return [540 - pw / 2, y1, pw, pillH];
+    });
     y += pillH + 30;
   }
-  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (L.hl.length) { font(700, L.hs); ctx.fillStyle = N.headColor || th.head; shadow(th.txtSh); L.hl.forEach((ln, i) => ctx.fillText(ln, 540, y + L.hlh * i + L.hlh / 2)); y += L.hl.length * L.hlh; }
-  if (L.sl.length) { if (L.hl.length) y += 22; font(500, L.ss); ctx.fillStyle = N.subColor || th.sub; shadow(th.txtSh ? [0, 4, 18, 'rgba(0,0,0,.5)'] : null); L.sl.forEach((ln, i) => ctx.fillText(ln, 540, y + L.slh * i + L.slh / 2)); }
-  ctx.restore();
+  const lines = (arr, y1, lh, wgt, size, color, sh) => () => {
+    ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(wgt, size); ctx.fillStyle = color; shadow(sh);
+    let mw = 0; arr.forEach((ln, i) => { ctx.fillText(ln, 540, y1 + lh * i + lh / 2); mw = Math.max(mw, ctx.measureText(ln).width); });
+    ctx.restore(); return [540 - mw / 2, y1, mw, arr.length * lh];
+  };
+  if (L.hl.length) { const bh = L.hl.length * L.hlh; E('nhead', 540, y + bh / 2, lines(L.hl, y, L.hlh, 700, L.hs, N.headColor || th.head, th.txtSh)); y += bh; }
+  if (L.sl.length) { if (L.hl.length) y += 22; const bh = L.sl.length * L.slh; E('nsub', 540, y + bh / 2, lines(L.sl, y, L.slh, 500, L.ss, N.subColor || th.sub, th.txtSh ? [0, 4, 18, 'rgba(0,0,0,.5)'] : null)); }
 }
 
 function drawSponsors() {
@@ -374,16 +446,20 @@ function drawSponsors() {
   const pad = 34, maxRow = 1016 - 60, gap = 22;
   const rowH = rows.map(r => Math.max(...r.map(s => s.h)));
   const total = rowH.reduce((a, b) => a + b, 0) + gap * (rows.length - 1);
-  let y = 1572 + (200 - total) / 2;
-  rows.forEach((r, ri) => {
-    let ws = r.map(s => s.h * s.img.naturalWidth / s.img.naturalHeight), sum = ws.reduce((a, b) => a + b, 0) + pad * 2 * r.length;
-    const k = Math.min(1, maxRow / sum); sum *= k;
-    let x = 540 + sum / 2; // right to left
-    const dv = T().div;
-    r.forEach((s, i) => { const im = (S.theme === 'light' && s.imgL) || s.img, w = ws[i] * k, h = s.h * k; x -= pad * k; ctx.drawImage(im, x - w, y + (rowH[ri] - h) / 2, w, h); x -= w;
-      if (dv && i < r.length - 1) { const dh = rowH[ri] * 0.95; ctx.fillStyle = dv; ctx.fillRect(x - pad * k - 1, y + (rowH[ri] - dh) / 2, 2, dh); }
-      x -= pad * k; });
-    y += rowH[ri] + gap;
+  const y0 = 1572 + (200 - total) / 2;
+  E('spons', 540, y0 + total / 2, () => {
+    let y = y0, mw = 0;
+    rows.forEach((r, ri) => {
+      let ws = r.map(s => s.h * s.img.naturalWidth / s.img.naturalHeight), sum = ws.reduce((a, b) => a + b, 0) + pad * 2 * r.length;
+      const k = Math.min(1, maxRow / sum); sum *= k; mw = Math.max(mw, sum);
+      let x = 540 + sum / 2; // right to left
+      const dv = T().div;
+      r.forEach((s, i) => { const im = (S.theme === 'light' && s.imgL) || s.img, w = ws[i] * k, h = s.h * k; x -= pad * k; ctx.drawImage(im, x - w, y + (rowH[ri] - h) / 2, w, h); x -= w;
+        if (dv && i < r.length - 1) { const dh = rowH[ri] * 0.95; ctx.fillStyle = dv; ctx.fillRect(x - pad * k - 1, y + (rowH[ri] - dh) / 2, 2, dh); }
+        x -= pad * k; });
+      y += rowH[ri] + gap;
+    });
+    return [540 - mw / 2 + pad, y0, mw - pad * 2, total];
   });
 }
 
@@ -539,10 +615,10 @@ async function setChannel(prov, num) {
 }
 
 /* ---------------- UI: players / news / sponsors ---------------- */
-function bindPlayer(box, get) {
+function bindPlayer(box, get, key) {
   const thumb = box.querySelector('.thumb'), file = box.querySelector('input[type=file]');
   file.onchange = async () => { const f = file.files[0]; if (!f) return; const im = await fileToImg(f); if (!im) return toast('ما قدرت أفتح الصورة');
-    get().img = im; thumb.innerHTML = ''; thumb.appendChild(im.cloneNode()); file.value = ''; redraw(); };
+    get().img = im; thumb.innerHTML = ''; thumb.appendChild(im.cloneNode()); file.value = ''; selectEl(key); };
 }
 async function initSponsors() {
   const off = new Set(MEM.spOff);
@@ -590,6 +666,117 @@ function renderSwatches() {
 }
 function setNewsColor(t, c) { S.news[t + 'Color'] = c; MEM.last['n_' + t + 'Color'] = c; saveMem(); redraw(); }
 
+/* ---------------- UI: move / resize ---------------- */
+const RANGE = { s:[20, 250], y:[-960, 960], x:[-540, 540] };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const elList = () => MODE_EL[S.mode] || [];
+function syncAdj() {
+  const sel = $('#adjSel');
+  sel.innerHTML = `<option value="">اختر العنصر</option>` + elList().map(k => { const a = A(k);
+    return `<option value="${k}">${EL[k]}${a.h ? ' (مخفي)' : isMoved(a) ? ' (معدّل)' : ''}</option>`; }).join('');
+  sel.value = SEL || '';
+  const a = SEL ? A(SEL) : ADJ0();
+  $$('#adjBox [data-p]').forEach(i => { i.value = i.dataset.p === 's' ? Math.round(a.s * 100) : a[i.dataset.p]; });
+  $$('#adjBox [data-v]').forEach(v => { const p = v.dataset.v; v.textContent = p === 's' ? Math.round(a.s * 100) + '%' : a[p]; });
+  $$('#adjBox input, #adjBox button[data-step], #adjReset').forEach(i => { if (i.id !== 'adjSel') i.disabled = !SEL; });
+  $('#adjHide').checked = !!a.h;
+  $$('[data-adj]').forEach(i => { const b = A(i.dataset.adj), p = i.dataset.p; i.value = p === 's' ? Math.round(b.s * 100) : b[p]; });
+}
+function setAdj(k, p, v) {
+  const a = A(k), [lo, hi] = RANGE[p];
+  if (p === 's') a.s = clamp(Math.round(v), lo, hi) / 100; else a[p] = clamp(Math.round(v), lo, hi);
+  saveMem(); syncAdj(); redraw();
+}
+function selectEl(k) { SEL = k && elList().includes(k) ? k : null; syncAdj(); redraw(); }
+function cvPt(cx, cy) { const r = cv.getBoundingClientRect(); return [(cx - r.left) * W / r.width, (cy - r.top) * H / r.height]; }
+function inBox(k, x, y, t) { const b = HIT[k]; return !!b && x >= b[0] - t && x <= b[0] + b[2] + t && y >= b[1] - t && y <= b[1] + b[3] + t; }
+function hitAt(x, y) {   // smallest element under the point wins (text over photo)
+  let best = null, ba = Infinity;
+  for (const k of elList()) if (inBox(k, x, y, 16)) { const b = HIT[k], ar = b[2] * b[3]; if (ar < ba) { ba = ar; best = k; } }
+  return best;
+}
+function bindAdjust() {
+  $('#adjSel').onchange = e => selectEl(e.target.value || null);
+  $$('#adjBox [data-p]').forEach(i => i.oninput = () => SEL && setAdj(SEL, i.dataset.p, +i.value));
+  // − / + / arrows: one step per tap, keeps going while held
+  $$('#adjBox [data-step]').forEach(b => {
+    const [p, d] = b.dataset.step.split(','), step = () => { if (!SEL) return; const a = A(SEL); setAdj(SEL, p, p === 's' ? a.s * 100 + +d : a[p] + +d); };
+    let t1, t2; const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); step(); t1 = setTimeout(() => { t2 = setInterval(step, 45); }, 380); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, stop));
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } });
+  });
+  $('#adjHide').onchange = e => { if (!SEL) return; A(SEL).h = e.target.checked; saveMem(); syncAdj(); redraw(); };
+  $('#adjReset').onclick = () => { if (!SEL) return; Object.assign(A(SEL), ADJ0()); saveMem(); syncAdj(); redraw(); toast('رجع لمكانه الأصلي'); };
+  $('#adjResetAll').onclick = () => {
+    if (!elList().some(k => isMoved(A(k)))) return toast('كل شي في مكانه الأصلي');
+    if (!confirm('ترجع كل العناصر في هالستوري لمكانها وحجمها الأصلي؟')) return;
+    elList().forEach(k => Object.assign(A(k), ADJ0())); saveMem(); syncAdj(); redraw(); toast('رجعت كل العناصر لمكانها');
+  };
+  // the same sliders next to the photos (players + news photo)
+  $$('[data-adj]').forEach(i => i.oninput = () => setAdj(i.dataset.adj, i.dataset.p, +i.value));
+  $('#adjHint').textContent = matchMedia('(pointer:coarse)').matches
+    ? 'اضغط على أي شي في الستوري عشان تختاره، بعدها اسحبه بإصبعك أو كبّره وصغّره بإصبعين'
+    : 'اضغط على أي شي في الستوري واسحبه. عجلة الماوس تكبّر وتصغّر، وأسهم الكيبورد تحرك بدقة';
+
+  // mouse / pen: press = select + drag
+  let drag = null;
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') return;
+    const [x, y] = cvPt(e.clientX, e.clientY), k = hitAt(x, y); selectEl(k);
+    if (!k) return; const a = A(k); drag = { k, x, y, ax:a.x, ay:a.y }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const [x, y] = cvPt(e.clientX, e.clientY);
+    if (!drag) { cv.style.cursor = hitAt(x, y) ? 'grab' : 'default'; return; }
+    const a = A(drag.k); a.x = clamp(Math.round(drag.ax + x - drag.x), ...RANGE.x); a.y = clamp(Math.round(drag.ay + y - drag.y), ...RANGE.y); redraw();
+  });
+  const endDrag = () => { if (!drag) return; drag = null; cv.style.cursor = 'grab'; saveMem(); syncAdj(); };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('wheel', e => {
+    if (!SEL) return; const [x, y] = cvPt(e.clientX, e.clientY); if (!inBox(SEL, x, y, 30)) return;
+    e.preventDefault(); setAdj(SEL, 's', A(SEL).s * 100 * (e.deltaY < 0 ? 1.04 : 1 / 1.04));
+  }, { passive:false });
+
+  // touch: tap = select; then one finger drags the selected thing, two fingers resize it. Elsewhere the page scrolls as usual
+  let tt = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  cv.addEventListener('touchstart', e => {
+    const t = e.touches;
+    if (t.length === 2 && SEL) { e.preventDefault(); tt = { pinch:true, d:dist(t), s:A(SEL).s }; return; }
+    if (t.length !== 1) { tt = null; return; }
+    const [x, y] = cvPt(t[0].clientX, t[0].clientY);
+    const own = SEL && inBox(SEL, x, y, 24);
+    if (own) e.preventDefault();
+    tt = { own, x, y, cx:t[0].clientX, cy:t[0].clientY, at:Date.now(), moved:false, ax:own ? A(SEL).x : 0, ay:own ? A(SEL).y : 0 };
+  }, { passive:false });
+  cv.addEventListener('touchmove', e => {
+    if (!tt) return; const t = e.touches;
+    if (tt.pinch) { if (t.length < 2 || !SEL) return; e.preventDefault(); A(SEL).s = clamp(tt.s * dist(t) / tt.d, RANGE.s[0] / 100, RANGE.s[1] / 100); redraw(); return; }
+    if (Math.hypot(t[0].clientX - tt.cx, t[0].clientY - tt.cy) > 8) tt.moved = true;
+    if (!tt.own) return; e.preventDefault();
+    const [x, y] = cvPt(t[0].clientX, t[0].clientY), a = A(SEL);
+    a.x = clamp(Math.round(tt.ax + x - tt.x), ...RANGE.x); a.y = clamp(Math.round(tt.ay + y - tt.y), ...RANGE.y); redraw();
+  }, { passive:false });
+  cv.addEventListener('touchend', e => {
+    if (!tt) return; const was = tt;
+    if (was.pinch) { if (e.touches.length === 0) { tt = null; saveMem(); syncAdj(); } return; }
+    tt = null;
+    if (!was.moved && Date.now() - was.at < 600) { e.preventDefault(); selectEl(hitAt(was.x, was.y)); }
+    else if (was.own) { saveMem(); syncAdj(); }
+  }, { passive:false });
+  cv.addEventListener('touchcancel', () => { if (tt) { tt = null; saveMem(); syncAdj(); } });
+
+  // keyboard: arrows nudge the selected thing (Shift = bigger steps), Esc = deselect
+  document.addEventListener('keydown', e => {
+    if (!SEL || pickSide || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
+    if (e.key === 'Escape') { selectEl(null); return; }
+    const st = e.shiftKey ? 20 : 2, m = { ArrowUp:['y', -st], ArrowDown:['y', st], ArrowLeft:['x', -st], ArrowRight:['x', st] }[e.key];
+    if (m) { e.preventDefault(); const a = A(SEL); setAdj(SEL, m[0], a[m[0]] + m[1]); }
+  });
+}
+
 /* ---------------- mode ---------------- */
 function setMode(m) {
   S.mode = m;
@@ -605,7 +792,8 @@ function setMode(m) {
   const defs = m === 'result' ? { date:true, stadium:true, time:false, comm:false } : { date:true, stadium:true, time:true, comm:true };
   Object.assign(S.chips, defs); $$('[data-chip]').forEach(c => c.checked = S.chips[c.dataset.chip]);
   $('#fixtures').innerHTML = ''; $('#fxStatus').textContent = '';
-  redraw();
+  if (SEL && !elList().includes(SEL)) SEL = null;
+  syncAdj(); redraw();
 }
 
 /* ---------------- export ---------------- */
@@ -614,7 +802,11 @@ function fileName() {
   const n = [S.home.name, S.away.name].filter(Boolean).join(' و ');
   return `كورة شو - ${n || 'ستوري'}${S.mode === 'result' ? ' - النتيجة' : ''}.png`;
 }
-function getBlob() { draw(); return new Promise((res, rej) => { try { cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'); } catch (e) { rej(e); } }); }
+function getBlob() {   // no selection frame in the file
+  CLEAN = true; draw();
+  return new Promise((res, rej) => { const done = () => { CLEAN = false; redraw(); };
+    try { cv.toBlob(b => { done(); b ? res(b) : rej(new Error('blob')); }, 'image/png'); } catch (e) { done(); rej(e); } });
+}
 async function download() {
   try { const b = await getBlob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('تم تحميل الستوري'); rememberAll(); }
   catch (e) { toast('صار خطأ في التحميل. جرب ترفع الشعار من جهازك'); console.error(e); }
@@ -633,8 +825,9 @@ async function init() {
   IMG.bein = await loadImg('assets/ch/bein_block.png');
   for (const c of CH) if (c.logo) IMG['ch_' + c.key] = await loadImg(c.logo);
   await Promise.all([document.fonts.load('700 50px Saudi'), document.fonts.load('500 50px Saudi'), document.fonts.load('400 50px Saudi'), document.fonts.load('700 50px KSNum')]).catch(() => {});
-  IMG.plate = await loadImg('assets/plate.jpg');
+  IMG.plate = await loadImg('assets/plate2.jpg');   // stadium without the logo; the logo is drawn on its own so it can move
   IMG.logoC = await loadImg('assets/logo_h_c.png');
+  IMG.logoW = await loadImg('assets/logo_h_w.png');
   await Promise.all(Object.entries(ICONS).map(async ([k, v]) => { IMG['ic_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v)); IMG['icd_' + k] = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v.replaceAll('#fff', '#1d1d1f'))); }));
   draw();
 
@@ -677,17 +870,13 @@ async function init() {
   $$('[data-chip]').forEach(c => c.onchange = () => { S.chips[c.dataset.chip] = c.checked; redraw(); });
   $$('.pl[data-side]').forEach(box => {
     const side = box.dataset.side, p = () => S[side].pl;
-    bindPlayer(box, p);
+    bindPlayer(box, p, side === 'home' ? 'plH' : 'plA');
     box.querySelector('.pdel').onclick = () => { p().img = null; box.querySelector('.thumb').textContent = 'ارفع صورة مفرغة PNG'; redraw(); };
-    box.querySelector('.pscale').oninput = e => { p().scale = e.target.value / 100; redraw(); };
-    box.querySelector('.pdy').oninput = e => { p().dy = +e.target.value; redraw(); };
     box.querySelector('.pflip').onchange = e => { p().flip = e.target.checked; redraw(); };
   });
-  bindPlayer($('#newsPhoto'), () => S.news);
+  bindPlayer($('#newsPhoto'), () => S.news, 'nimg');
   $('#nDel').onclick = () => { S.news.img = null; $('#newsPhoto .thumb').textContent = 'ارفع صورة لاعب أو لقطة من المباراة'; redraw(); };
-  $('#nScale').oninput = e => { S.news.scale = e.target.value / 100; redraw(); };
-  $('#nDy').oninput = e => { S.news.dy = +e.target.value; redraw(); };
-  $('#nDx').oninput = e => { S.news.dx = +e.target.value; redraw(); };
+  bindAdjust();
   $('#nLabel').oninput = e => { S.news.label = e.target.value.trim(); redraw(); };
   $('#nHead').oninput = e => { S.news.head = e.target.value; redraw(); };
   $('#nSub').oninput = e => { S.news.sub = e.target.value; redraw(); };
@@ -726,7 +915,8 @@ async function init() {
   await setCountry('custom');
   setTeam('home', null); setTeam('away', null);
   await initSponsors();
-  window.KS = { S, draw, loadImg, setTeam, setLeague, setCountry, setChannel, openPicker, setMode, setTheme, IMG, COMP };
+  syncAdj();
+  window.KS = { S, draw, loadImg, setTeam, setLeague, setCountry, setChannel, openPicker, setMode, setTheme, IMG, COMP, A, selectEl, setAdj, hit:() => HIT, MEM };
   window.__ready = true;
 }
 init();
