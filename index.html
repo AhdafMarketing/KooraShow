@@ -404,6 +404,19 @@ input[type=date],input[type=time]{color-scheme:dark}
   </div>
 </div>
 
+<script>
+// نقل الإعدادات المحفوظة من الرابط القديم (abdulrahmanalhussinan.github.io/KooraShow)
+(function () {
+  var h = location.hash;
+  if (h.indexOf('#ksmem=') !== 0) return;
+  try {
+    var v = decodeURIComponent(h.slice(7));
+    JSON.parse(v);
+    if (!localStorage.getItem('ks_story_mem_v1')) localStorage.setItem('ks_story_mem_v1', v);
+  } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+</script>
 <script src="data.js?v=9"></script>
 <script src="app.js?v=9"></script>
 </body>
