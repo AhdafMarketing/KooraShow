@@ -94,10 +94,8 @@ const ICONS = {
   mic:`<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg>`
 };
 const DEF_SP = [
-  { key:'laverne', src:'assets/spw_laverne.png', srcL:'assets/sp_laverne.png', h:60 },
   { key:'yelo', src:'assets/spw_yelo.png', srcL:'assets/sp_yelo.png', h:38 },
   { key:'dominos', src:'assets/spw_dominos.png', srcL:'assets/sp_dominos.png', h:60 },
-  { key:'baytoti', src:'assets/spw_baytoti.png', srcL:'assets/sp_baytoti.png', h:60 },
   { key:'wafi', src:'assets/spw_wafi.png', srcL:'assets/sp_wafi.png', h:44 }
 ];
 const THEMES = {
