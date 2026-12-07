@@ -346,6 +346,11 @@ input[type=date],input[type=time]{color-scheme:dark}
         <div class="lbl">صورة الخبر</div>
         <div class="thumb">ارفع صورة لاعب أو لقطة من المباراة</div>
         <div class="row"><span class="btn small upl" style="flex:1">رفع صورة<input type="file" id="nFile" accept="image/*"></span><button class="btn small ghost" id="nDel">حذف</button></div>
+        <div class="lbl" style="margin-top:10px">شكل الصورة</div>
+        <div class="chips" id="nFit" style="margin-bottom:6px">
+          <label class="chk sm"><input type="radio" name="nFit" value="full" checked>كاملة نفس ما هي</label>
+          <label class="chk sm"><input type="radio" name="nFit" value="bleed">بدون إطار</label>
+        </div>
         <div class="rng">الحجم<input type="range" data-adj="nimg" data-p="s" min="20" max="250" value="100"></div>
         <div class="rng">فوق وتحت<input type="range" data-adj="nimg" data-p="y" min="-960" max="960" value="0"></div>
         <div class="rng">يمين ويسار<input type="range" data-adj="nimg" data-p="x" min="-540" max="540" value="0" dir="ltr"></div>
@@ -417,7 +422,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   history.replaceState(null, '', location.pathname + location.search);
 })();
 </script>
-<script src="data.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

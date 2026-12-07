@@ -83,7 +83,7 @@ const S = {
   chan:{ prov:'bein', num:'1', name:'', img:null },
   chips:{ date:true, stadium:true, time:true, comm:true },
   score:{ h:'', a:'' }, resLabel:'نهاية المباراة',
-  news:{ label:'خبر عاجل', head:'', sub:'', img:null, headSize:76, subSize:40, headColor:'', subColor:'', labelColor:'', showLogo:true, showName:false },
+  news:{ label:'خبر عاجل', head:'', sub:'', img:null, headSize:76, subSize:40, headColor:'', subColor:'', labelColor:'', showLogo:true, showName:false, fit:'full' },
   spons:[]
 };
 const IMG = {};
@@ -389,21 +389,22 @@ function drawNews() {
   for (let it = 0; it < 40 && L.h > avail; it++) { k *= 0.96; L = newsLayout(N, head, sub, logos, cname, k); }
   let y = empty ? 1532 : N.img ? 1532 - L.h : Math.max(300, 920 - L.h / 2);
   if (N.img) {
-    // the photo and its soft edges are one block that moves and scales together
-    const [oc, o] = off(W, ah), im = N.img;
-    const s = Math.max(W / im.naturalWidth, ah / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
-    o.drawImage(im, (W - w) / 2, 0, w, h);
-    o.globalCompositeOperation = 'destination-in';
-    const g = o.createLinearGradient(0, 0, 0, ah); [[0, 0], [.13, 1], [.62, 1], [.95, 0], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(0,0,0,${a})`));
-    o.fillStyle = g; o.fillRect(0, 0, W, ah);
-    const gx = o.createLinearGradient(0, 0, W, 0); [[0, .35], [.12, 1], [.88, 1], [1, .35]].forEach(([p, a]) => gx.addColorStop(p, `rgba(0,0,0,${a})`));
-    o.fillStyle = gx; o.fillRect(0, 0, W, ah); o.globalCompositeOperation = 'source-over';
-    E('nimg', 540, top + ah / 2, () => { ctx.drawImage(oc, 0, top); return [0, top, W, Math.min(h, ah * 0.95)]; });
-    // the dark shade behind the text follows the text up if it was moved up
-    const up = Math.min(0, ...['nlogos', 'ncomp', 'nlabel', 'nhead', 'nsub'].map(k => A(k).y));
-    const y0 = Math.max(0, Math.min(1000, Math.max(top, y - 170)) + up), sh = ctx.createLinearGradient(0, y0, 0, 1720);
-    (S.theme === 'light' ? [[0, 0], [.22, .82], [.45, .95], [.86, .9], [1, 0]] : [[0, 0], [.25, .72], [.5, .9], [.86, .6], [1, 0]]).forEach(([p, a]) => sh.addColorStop(p, `rgba(${th.shade},${a})`));
-    ctx.fillStyle = sh; ctx.fillRect(0, y0, W, 1720 - y0);
+    // no soft edges at all: «كاملة نفس ما هي» = whole photo uncropped with a margin,
+    // «بدون إطار» = full width edge to edge (only cropped top/bottom if it is too tall).
+    // The photo and the text sit together as one block, centred between the logo and the sponsors.
+    const im = N.img, bleed = N.fit === 'bleed', top0 = 290, gap = 50, textH = empty ? 0 : L.h;
+    const room = Math.max(320, 1532 - top0 - textH - (empty ? 0 : gap));
+    let w, h;
+    if (bleed) { w = W; h = Math.min(im.naturalHeight * W / im.naturalWidth, room); }
+    else { const k2 = Math.min(960 / im.naturalWidth, room / im.naturalHeight); w = im.naturalWidth * k2; h = im.naturalHeight * k2; }
+    const groupH = h + (empty ? 0 : gap + textH);
+    const iy = Math.max(top0, top0 + (1532 - top0 - groupH) / 2), x = 540 - w / 2;
+    if (!empty) y = Math.min(iy + h + gap, 1532 - textH);
+    E('nimg', 540, iy + h / 2, () => {
+      if (bleed) { const sh = h * im.naturalWidth / W; ctx.drawImage(im, 0, (im.naturalHeight - sh) / 2, im.naturalWidth, sh, 0, iy, W, h); }
+      else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14; ctx.drawImage(im, x, iy, w, h); ctx.restore(); }
+      return [x, iy, w, h];
+    });
   }
   if (empty) return;
   if (logos.length) {
@@ -888,6 +889,8 @@ async function init() {
   });
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
   $('#nShowLogo').onchange = e => { S.news.showLogo = e.target.checked; MEM.last.n_showLogo = S.news.showLogo; saveMem(); redraw(); };
+  $$('#nFit input').forEach(r => { r.checked = r.value === (S.news.fit === 'bleed' ? 'bleed' : 'full');
+    r.onchange = () => { if (!r.checked) return; S.news.fit = r.value; MEM.last.n_fit = r.value; saveMem(); redraw(); }; });
   $('#nShowName').onchange = e => { S.news.showName = e.target.checked; MEM.last.n_showName = S.news.showName; saveMem(); redraw(); };
   $$('#tplBar button').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
   $('#pkNone').onclick = () => { const side = pickSide; closePicker(); setTeam(side, null); };
@@ -901,7 +904,7 @@ async function init() {
   if (canShare) $$('.share').forEach(b => { b.classList.remove('hidden'); b.onclick = share; });
 
   // restore last choices
-  for (const k of ['headSize', 'subSize', 'headColor', 'subColor', 'labelColor', 'showLogo', 'showName']) if (MEM.last['n_' + k] !== undefined) S.news[k] = MEM.last['n_' + k];
+  for (const k of ['headSize', 'subSize', 'headColor', 'subColor', 'labelColor', 'showLogo', 'showName', 'fit']) if (MEM.last['n_' + k] !== undefined) S.news[k] = MEM.last['n_' + k];
   renderSwatches();
   ['headSize', 'subSize'].forEach(k => { const id = k === 'headSize' ? 'nHeadSize' : 'nSubSize'; $('#' + id).value = S.news[k]; $('#' + id + 'V').textContent = S.news[k]; });
   $('#nShowLogo').checked = S.news.showLogo; $('#nShowName').checked = S.news.showName;
